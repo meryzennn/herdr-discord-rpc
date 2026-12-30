@@ -1,1 +1,4 @@
 node_modules/
+# Written by `herdr-app check`
+mods/*/*.d.ts
+mods/*/jsconfig.json

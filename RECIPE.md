@@ -8,12 +8,12 @@ The picture is an illustration. Real cards vary with your Discord version and th
 
 ## What you see
 
-**In Herdr:** one 28 px icon at the bottom left, above the sidebar's expand row and footer, draggable. The head of the Herdr ram at 21 px in `muted`, on `chrome` with 7 px corners.
+**In Herdr:** one 26 px icon, draggable. With the sidebar open it is in the `Spaces` heading, 2 px left of the `+` button. With the sidebar folded it is above the expand row and the footer. The head of the Herdr ram in `muted`, 18 px in the heading and 21 px in the folded sidebar, on `chrome` with 7 px corners.
 
 - An 8 px dot at its lower right: `done` color when connected, `working` while waiting, `dim` when paused, `blocked` on an error.
 - A second dot in `accent` at its upper right, only when GitHub has a newer release.
 - A click opens a 236 px popup beside it, in the look of Herdr's own menus: the state with its dot and the reason when there is one, a line, then `Pause` or `Resume`, `Incognito` with `On` or `Off`, and `Update` with the version when there is one.
-- The icon moves when the size of the Herdr window changes. Each size remembers its own spot.
+- The icon moves within a moment when the sidebar opens, folds or gets another width, and when the size of the Herdr window changes. Each window size remembers its own spot, one for the open and one for the folded sidebar.
 
 **On Discord:** a Playing card named Herdr.
 
@@ -55,8 +55,9 @@ The picture is an illustration. Real cards vary with your Discord version and th
 - A mod cannot open Discord's named pipe, because `net` speaks TCP only. That is why there is a helper.
 - `node` must be the real program. With a launcher such as Volta the helper takes the launcher for Herdr and stops.
 - Never write under `mods/` at run time, except to install an update: every change there reloads the mod.
-- Herdr keeps only 48 px of a window on screen and does not move it when the app window gets smaller. The size of the app window is part of the overlay key for that reason. A window narrower than 48 px cannot touch the left edge, so the icon has an empty margin.
+- Herdr keeps only 48 px of a window on screen and does not move it when the app window gets smaller. The size of the app window is part of the overlay key for that reason. A window narrower than 48 px cannot touch the left edge, so the icon has an empty margin in the folded sidebar.
 - Do not put the icon in the title bar: many tabs push the `+` button under it.
+- Do not put it in the sidebar's footer: in a narrow sidebar it covers the arrow of the machine menu.
 - Give the popup an explicit `at`. Without it, it can open away from the icon.
 - Kept windows belong to a layout. Open the icon once in each layout you use.
 - On Windows use `\\?\pipe\discord-ipc-N`. With `\\.\pipe\`, a busy pipe blocks for up to 30 seconds.

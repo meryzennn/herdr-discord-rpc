@@ -67,7 +67,7 @@ cp -R herdr-discord-rpc/mods/herdr-discord-rpc ~/.config/herdr-app/mods/
 herdr-app do mod.open --name herdr-discord-rpc
 ```
 
-The last command opens a small ram icon at the bottom left. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the icon by itself on every start.
+The last command opens a small ram icon in the sidebar. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the icon by itself on every start.
 
 ### Update
 
@@ -79,7 +79,7 @@ v0.1.2 shows an `Update` button instead. Older versions have neither. Update the
 
 ## Use
 
-Presence runs while the ram icon is open. It sits at the bottom left, above the settings button. Drag it where you like. The spot is remembered for each size of the Herdr window, so two monitors each keep their own.
+Presence runs while the ram icon is open. It sits in the sidebar, next to the `+` of **Spaces**. When the sidebar is folded, it is at the bottom, above the settings button. Drag it where you like. The spot is remembered for each size of the Herdr window, and for the open and the folded sidebar.
 
 The dot on the icon shows the state. Click the icon for the menu:
 

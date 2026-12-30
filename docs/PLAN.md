@@ -93,6 +93,17 @@ All in `<appHome>/data/herdr-discord-rpc/`:
 | `state.json` | Mod | Current state, pause and Incognito |
 | `status.json` | Helper | `state` (`connected`, `waiting`, `paused` or `stopped`) and `error`, for the `RPC` label |
 | `helper.json` | Helper | Process ids and version of the running helper |
+| `update.json` | `--check` | Version that checked, time of the check, and the newer release if there is one |
+| `previous/` | `--update` | The files that the last update replaced |
+
+### Updates
+
+- `--start` runs about every 10 minutes. When the last check is a day old, or was made by another version, it starts `--check` in a process of its own. The network code never loads in the helper that stays alive.
+- `--check` compares the version in `package.json`, bundled into the helper, with the latest GitHub release. Drafts and pre-releases do not count. A failed check is tried again at the next `--start`.
+- The mod reads `update.json` after each `--start` and shows the button.
+- A click runs `--update <tag>`. It downloads every file of the mod at that tag, compares each with Git's checksum, and only then writes. If a write fails, the old files go back. The checksum finds damaged downloads. It does not protect against a stolen GitHub account.
+- Herdr reloads the mod, and the new copy starts the new helper.
+- A release must keep all files directly in `mods/herdr-discord-rpc/`. Older versions refuse a release with subfolders.
 
 ## What came from orca-discord-rpc
 
@@ -153,4 +164,4 @@ Windows first. The ported IPC code already has Unix socket paths, but macOS and 
 
 ## Not planned for the first version
 
-Settings dialog, text templates, headless daemon, self-update.
+Settings dialog, text templates, headless daemon, updates without a click.

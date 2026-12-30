@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { findAgentDetails, findAgentModel } from './agent-model.ts'
@@ -11,10 +11,13 @@ import { readRepoUrl } from './git-remote.ts'
 import { parseHerdrState, type HerdrState } from './herdr-state.ts'
 import { createSession } from './session.ts'
 import { isRecord } from './type-guards.ts'
+import { checkForUpdate, installUpdate, isCheckDue } from './update.ts'
 
 /**
  * node helper.mjs --start <data folder>            run by the mod: makes sure one helper runs, then exits
  * node helper.mjs --run <data folder> <Herdr pid>  the helper itself; run it by hand to see its log
+ * node helper.mjs --check <data folder>            looks for a newer release; started once a day by --start
+ * node helper.mjs --update <data folder> <tag>     run by the mod on a click: installs that release over this one
  */
 
 const HELPER = fileURLToPath(import.meta.url)
@@ -49,15 +52,19 @@ function isAlive(pid: number): boolean {
 /** Changes with every installed version, so an update replaces a helper that still runs the old code. */
 const buildId = (): number => statSync(HELPER).mtimeMs
 
+// Why cwd: Windows locks a process's folder, and the mod's folder must stay replaceable.
+const detach = (directory: string, args: string[]): void =>
+  spawn(process.execPath, args, { cwd: directory, detached: true, stdio: 'ignore', windowsHide: true }).unref()
+
 function start(directory: string): void {
+  // In a process of its own, so the mod does not wait for the network and the helper does not keep the memory.
+  if (isCheckDue(directory)) detach(directory, [HELPER, '--check', directory])
   // shortcut: the parent is Herdr only if `node` is the real executable. A launcher shim (Volta) needs Herdr's pid passed in.
   const herdr = process.ppid
   const owner = readOwner(directory)
   if (owner && owner.herdr === herdr && owner.build === buildId() && isAlive(owner.pid)) return
-  // Why cwd: Windows locks a process's folder, and the mod's folder must stay replaceable.
   // Why the flag: a small nursery makes Node free short-lived memory early instead of growing.
-  spawn(process.execPath, ['--max-semi-space-size=1', HELPER, '--run', directory, String(herdr)],
-    { cwd: directory, detached: true, stdio: 'ignore', windowsHide: true }).unref()
+  detach(directory, ['--max-semi-space-size=1', HELPER, '--run', directory, String(herdr)])
 }
 
 async function run(directory: string, herdr: number): Promise<void> {
@@ -133,9 +140,17 @@ async function run(directory: string, herdr: number): Promise<void> {
   process.exit(0)
 }
 
-const [, , command, directory, pid] = process.argv
-if (directory && (command === '--start' || command === '--run')) {
+const [, , command, directory, argument = ''] = process.argv
+if (directory) {
   mkdirSync(directory, { recursive: true })
   if (command === '--start') start(directory)
-  else await run(directory, Number(pid))
+  else if (command === '--run') await run(directory, Number(argument))
+  else if (command === '--check' || command === '--update') {
+    try { await (command === '--check' ? checkForUpdate(directory) : installUpdate(dirname(HELPER), directory, argument)) }
+    catch (error) {
+      // One line, because the mod shows the last one.
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exitCode = 1
+    }
+  }
 }

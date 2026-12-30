@@ -14,7 +14,8 @@ Read before you start:
 - The mod (`mods/herdr-discord-rpc/main.js`) only reads Herdr's state and draws the controls. Text, privacy and Discord IPC belong to the helper.
 - No npm runtime dependencies. The helper is bundled into one file.
 - Never send terminal titles, the agent's `msg`, prompts, commands, full paths or machine names to Discord, and never write `msg` or titles to disk.
-- Never write runtime files under `mods/`. Any change there makes Herdr reload the mod. Use `<appHome>/data/herdr-discord-rpc/`.
+- Never write runtime files under `mods/`. Any change there makes Herdr reload the mod. Use `<appHome>/data/herdr-discord-rpc/`. The one exception is `installUpdate` in `src/update.ts`, after a click.
+- Never install an update without a click. A mod runs with the user's rights.
 - Do not copy code from `Dolliwyx/herdr-app-rpc`. It has no license.
 
 ## Before you call it done

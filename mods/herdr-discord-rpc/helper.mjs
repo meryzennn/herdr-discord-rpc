@@ -1,7 +1,7 @@
 // src/helper.ts
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync as readFileSync3, renameSync, rmSync, statSync as statSync2, writeFileSync } from "node:fs";
-import { join as join6 } from "node:path";
+import { mkdirSync as mkdirSync2, readFileSync as readFileSync4, renameSync, rmSync as rmSync2, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { dirname, join as join7 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -717,12 +717,12 @@ function prettyModelName(raw) {
     id = id.slice(0, bracket);
   }
   id = id.slice(id.lastIndexOf("/") + 1);
-  const parts = id.split(/[-_]/).filter((part) => part.length > 0);
-  if (parts.length > 1 && /^[0-9]{8}$/.test(parts[parts.length - 1] ?? "")) {
-    parts.pop();
+  const parts2 = id.split(/[-_]/).filter((part) => part.length > 0);
+  if (parts2.length > 1 && /^[0-9]{8}$/.test(parts2[parts2.length - 1] ?? "")) {
+    parts2.pop();
   }
   const words = [];
-  for (const part of parts) {
+  for (const part of parts2) {
     const previous = words[words.length - 1];
     if (previous !== void 0 && isVersion(part) && isVersion(previous)) {
       words[words.length - 1] = `${previous}.${part}`;
@@ -1503,44 +1503,154 @@ function createSession(options) {
   };
 }
 
+// src/update.ts
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync as readFileSync3, rmSync, writeFileSync } from "node:fs";
+import { join as join6 } from "node:path";
+
+// package.json
+var package_default = {
+  name: "herdr-discord-rpc",
+  version: "0.1.2",
+  private: true,
+  type: "module",
+  description: "Discord Rich Presence for Herdr spaces and coding agents.",
+  license: "MIT",
+  author: {
+    name: "meryzennn"
+  },
+  engines: {
+    node: ">=24"
+  },
+  scripts: {
+    test: 'node --test "src/*.test.ts" "config/scripts/*.test.mjs"',
+    typecheck: "tsc --noEmit",
+    build: "node config/scripts/build.mjs"
+  },
+  devDependencies: {
+    "@types/node": "^24.0.0",
+    esbuild: "0.28.2",
+    typescript: "^5.9.2"
+  }
+};
+
+// src/update.ts
+var REPOSITORY = "meryzennn/herdr-discord-rpc";
+var MOD_PATH = "mods/herdr-discord-rpc";
+var DAY_MS = 24 * 60 * 6e4;
+var REQUEST_MS = 1e4;
+var VERSION = `v${package_default.version}`;
+var write = (directory2, check) => writeFileSync(join6(directory2, "update.json"), JSON.stringify(check));
+var parts = (tag) => /^v\d+\.\d+\.\d+$/.test(tag) ? tag.slice(1).split(".").map(Number) : null;
+function isNewer(tag, current) {
+  const [a, b] = [parts(tag), parts(current)];
+  if (!a || !b) return false;
+  const index = a.findIndex((part, i) => part !== b[i]);
+  return index >= 0 && a[index] > b[index];
+}
+function isCheckDue(directory2, now = Date.now()) {
+  try {
+    const check = JSON.parse(readFileSync3(join6(directory2, "update.json"), "utf8"));
+    if (isRecord(check) && check.current === VERSION && typeof check.checkedAt === "number") {
+      return Math.abs(now - check.checkedAt) >= DAY_MS;
+    }
+  } catch {
+  }
+  write(directory2, { current: VERSION, checkedAt: 0, version: null });
+  return true;
+}
+async function get(request, url) {
+  const response = await request(url, { signal: AbortSignal.timeout(REQUEST_MS) });
+  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  return response;
+}
+async function checkForUpdate(directory2, request = fetch) {
+  const release = await (await get(request, `https://api.github.com/repos/${REPOSITORY}/releases/latest`)).json();
+  if (!isRecord(release) || typeof release.tag_name !== "string") throw new Error("GitHub sent an unknown answer");
+  write(directory2, { current: VERSION, checkedAt: Date.now(), version: isNewer(release.tag_name, VERSION) ? release.tag_name : null });
+}
+async function installUpdate(folder, directory2, tag, request = fetch) {
+  if (!parts(tag)) throw new Error("This is not a release");
+  const list = await (await get(request, `https://api.github.com/repos/${REPOSITORY}/contents/${MOD_PATH}?ref=${tag}`)).json();
+  if (!Array.isArray(list)) throw new Error("GitHub sent an unknown answer");
+  const files = await Promise.all(list.map(async (entry) => {
+    if (!isRecord(entry) || entry.type !== "file" || typeof entry.name !== "string" || !/^\w[\w.-]*$/.test(entry.name)) {
+      throw new Error("This release needs an update by hand");
+    }
+    const response = await get(request, `https://raw.githubusercontent.com/${REPOSITORY}/${tag}/${MOD_PATH}/${entry.name}`);
+    const content = Buffer.from(await response.arrayBuffer());
+    if (createHash("sha1").update(`blob ${content.length}\0`).update(content).digest("hex") !== entry.sha) {
+      throw new Error("The download is damaged. Try again");
+    }
+    return { path: join6(folder, entry.name), name: entry.name, content, old: readOld(join6(folder, entry.name)) };
+  }));
+  if (!["helper.mjs", "main.js", "mod.json"].every((name) => files.some((file) => file.name === name))) throw new Error("The release is incomplete");
+  const previous = join6(directory2, "previous");
+  rmSync(previous, { recursive: true, force: true });
+  mkdirSync(previous, { recursive: true });
+  for (const file of files) if (file.old) writeFileSync(join6(previous, file.name), file.old);
+  const done = [];
+  try {
+    for (const file of files) {
+      done.push(file);
+      writeFileSync(file.path, file.content);
+    }
+  } catch (error2) {
+    for (const { path, old } of done) {
+      try {
+        if (old) writeFileSync(path, old);
+        else rmSync(path, { force: true });
+      } catch {
+      }
+    }
+    throw error2;
+  }
+}
+function readOld(path) {
+  try {
+    return readFileSync3(path);
+  } catch (error2) {
+    if (error2 instanceof Error && "code" in error2 && error2.code === "ENOENT") return null;
+    throw error2;
+  }
+}
+
 // src/helper.ts
 var HELPER = fileURLToPath(import.meta.url);
 var TICK_MS = 1e3;
 var CLOSED_GRACE_MS = 5e3;
 var CLEAR_TIMEOUT_MS = 1e3;
 var REPO_MS = 5 * 6e4;
-var ownerPath = (directory2) => join6(directory2, "helper.json");
+var ownerPath = (directory2) => join7(directory2, "helper.json");
 function readOwner(directory2) {
   try {
-    const value = JSON.parse(readFileSync3(ownerPath(directory2), "utf8"));
+    const value = JSON.parse(readFileSync4(ownerPath(directory2), "utf8"));
     return isRecord(value) && typeof value.pid === "number" && typeof value.herdr === "number" && typeof value.build === "number" ? { pid: value.pid, herdr: value.herdr, build: value.build } : null;
   } catch {
     return null;
   }
 }
-function isAlive(pid2) {
+function isAlive(pid) {
   try {
-    process.kill(pid2, 0);
+    process.kill(pid, 0);
     return true;
   } catch (error2) {
     return error2 instanceof Error && "code" in error2 && error2.code === "EPERM";
   }
 }
 var buildId = () => statSync2(HELPER).mtimeMs;
+var detach = (directory2, args) => spawn(process.execPath, args, { cwd: directory2, detached: true, stdio: "ignore", windowsHide: true }).unref();
 function start(directory2) {
+  if (isCheckDue(directory2)) detach(directory2, [HELPER, "--check", directory2]);
   const herdr = process.ppid;
   const owner = readOwner(directory2);
   if (owner && owner.herdr === herdr && owner.build === buildId() && isAlive(owner.pid)) return;
-  spawn(
-    process.execPath,
-    ["--max-semi-space-size=1", HELPER, "--run", directory2, String(herdr)],
-    { cwd: directory2, detached: true, stdio: "ignore", windowsHide: true }
-  ).unref();
+  detach(directory2, ["--max-semi-space-size=1", HELPER, "--run", directory2, String(herdr)]);
 }
 async function run(directory2, herdr) {
   const log = (message) => console.error(message);
-  writeFileSync(ownerPath(directory2), JSON.stringify({ pid: process.pid, herdr, build: buildId() }));
-  const config = loadConfig(join6(directory2, "config.json"), log);
+  writeFileSync2(ownerPath(directory2), JSON.stringify({ pid: process.pid, herdr, build: buildId() }));
+  const config = loadConfig(join7(directory2, "config.json"), log);
   const registry = createAgentRegistry({ overrides: config.agents, log });
   const transport = createDiscordPresence(config.clientId);
   let state = null;
@@ -1548,7 +1658,7 @@ async function run(directory2, herdr) {
   const readState = () => {
     let source;
     try {
-      source = readFileSync3(join6(directory2, "state.json"), "utf8");
+      source = readFileSync4(join7(directory2, "state.json"), "utf8");
     } catch (error2) {
       if (error2 instanceof Error && "code" in error2 && error2.code === "ENOENT") present = false;
       return state;
@@ -1574,14 +1684,14 @@ async function run(directory2, herdr) {
   const writeStatus = (status) => {
     const next = JSON.stringify(status);
     if (next === written) return;
-    const temporary = join6(directory2, `status-${process.pid}.tmp`);
+    const temporary = join7(directory2, `status-${process.pid}.tmp`);
     try {
-      writeFileSync(temporary, next);
-      renameSync(temporary, join6(directory2, "status.json"));
+      writeFileSync2(temporary, next);
+      renameSync(temporary, join7(directory2, "status.json"));
       written = next;
       log(next);
     } catch {
-      rmSync(temporary, { force: true });
+      rmSync2(temporary, { force: true });
     }
   };
   let asked = false;
@@ -1603,13 +1713,21 @@ async function run(directory2, herdr) {
   });
   if (owns()) {
     writeStatus({ state: "stopped", error: null });
-    rmSync(ownerPath(directory2), { force: true });
+    rmSync2(ownerPath(directory2), { force: true });
   }
   process.exit(0);
 }
-var [, , command, directory, pid] = process.argv;
-if (directory && (command === "--start" || command === "--run")) {
-  mkdirSync(directory, { recursive: true });
+var [, , command, directory, argument = ""] = process.argv;
+if (directory) {
+  mkdirSync2(directory, { recursive: true });
   if (command === "--start") start(directory);
-  else await run(directory, Number(pid));
+  else if (command === "--run") await run(directory, Number(argument));
+  else if (command === "--check" || command === "--update") {
+    try {
+      await (command === "--check" ? checkForUpdate(directory) : installUpdate(dirname(HELPER), directory, argument));
+    } catch (error2) {
+      console.error(error2 instanceof Error ? error2.message : String(error2));
+      process.exitCode = 1;
+    }
+  }
 }

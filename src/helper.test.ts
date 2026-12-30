@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { VERSION } from './update.ts'
 
 const HELPER = fileURLToPath(new URL('./helper.ts', import.meta.url))
 let directory = ''
@@ -28,6 +29,8 @@ beforeEach(() => {
   // Stands in for Herdr: the helper lives as long as this process.
   herdr = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore', windowsHide: true })
   writeState()
+  // Checked just now, so no test asks GitHub.
+  writeFileSync(join(directory, 'update.json'), JSON.stringify({ current: VERSION, checkedAt: Date.now(), version: null }))
 })
 afterEach(async () => {
   herdr.kill()

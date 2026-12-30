@@ -69,11 +69,17 @@ herdr-app do mod.open --name herdr-discord-rpc
 
 The last command opens the controls. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the controls by itself on every start.
 
-To update, run `git pull` in the cloned folder and copy the mod again.
+### Update
+
+Once a day the mod asks GitHub for a newer release. When there is one, an `Update` button with its version appears next to the controls. Click it: Herdr loads the new version without a restart. Nothing is installed without your click.
+
+An update replaces the files in `mods/herdr-discord-rpc`. Your settings stay, and the replaced files are kept in `data/herdr-discord-rpc/previous`. If a download fails, the version you have stays.
+
+Versions before v0.1.2 do not have the button. Update them once by hand: run `git pull` in the cloned folder and copy the mod again.
 
 ## Use
 
-The controls are a small window in Herdr. Drag it where you like.
+The controls are a small window in Herdr, at first in the pane header below the tabs. Drag it where you like; Herdr remembers the spot.
 
 | Control | What it does |
 | --- | --- |
@@ -82,6 +88,8 @@ The controls are a small window in Herdr. Drag it where you like.
 | `RPC waiting` | Discord is not running or refused the update. Hover for the reason. |
 | `RPC error` | The helper did not start. Hover for the reason. |
 | `Incognito Off` / `Incognito On` | Click to hide or show your project. |
+| `Update v…` | A newer release is out. Click to install it. |
+| `Update failed` | Nothing changed. Hover for the reason, click to try again. |
 
 The command palette has the same actions, plus **Discord RPC: Show controls** and **Discord RPC: Close**. Closing the controls removes the card from Discord after a few seconds.
 

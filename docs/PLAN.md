@@ -1,6 +1,6 @@
 # Plan
 
-Status: the helper, the art and the mod are written and run on Windows. The release is next. Facts below were checked against Herdr app 0.1.21 and orca-discord-rpc v0.7.0. Items marked **unverified** still need a test.
+Status: the helper, the art and the mod are written, run on Windows, and are released as v0.1.0. Facts below were checked against Herdr app 0.1.21 and orca-discord-rpc v0.7.0. Items marked **unverified** still need a test.
 
 ## The card
 
@@ -107,7 +107,7 @@ All in `<appHome>/data/herdr-discord-rpc/`:
 
 Left out: uploaded static artwork, `pollMs`, environment overrides, and everything that talks to Orca.
 
-An agent without a registry entry gets the name Herdr reports. `artBaseUrl` names the commit that added the ram scenes. A release changes it to its tag.
+An agent without a registry entry gets the name Herdr reports. `artBaseUrl` names the release tag.
 
 ## Repository
 
@@ -131,7 +131,7 @@ Node.js must be on `PATH`. Herdr does not ship one for mods.
 3. **Mod.** Done. `herdr-app check` passes. Pause, Incognito, close and reopen work in the running app.
    Still open: the acceptance list below, seen on a Discord profile, and a start of Herdr with the mod installed.
 4. **Art.** Made: six scenes and the logo, see [ART.md](ART.md).
-5. **Release.** Tag, point `artBaseUrl` at the tag, write `RECIPE.md` from the finished files, take `preview.png` for herdr.dev/mods, add the GitHub topic `herdr-mod`.
+5. **Release.** For each version: set the version in `package.json`, point `artBaseUrl` at the new tag, build, and push the commit and the tag together. The mod is listed at herdr.dev/mods through the GitHub topic `herdr-mod`, `RECIPE.md` and `preview.png`.
 
 Windows first. The ported IPC code already has Unix socket paths, but macOS and Linux count as supported only after someone runs the acceptance list there.
 

@@ -53,7 +53,8 @@ function start(directory: string): void {
   const owner = readOwner(directory)
   if (owner && owner.herdr === herdr && owner.build === buildId() && isAlive(owner.pid)) return
   // Why cwd: Windows locks a process's folder, and the mod's folder must stay replaceable.
-  spawn(process.execPath, [HELPER, '--run', directory, String(herdr)],
+  // Why the flag: a small nursery makes Node free short-lived memory early instead of growing.
+  spawn(process.execPath, ['--max-semi-space-size=1', HELPER, '--run', directory, String(herdr)],
     { cwd: directory, detached: true, stdio: 'ignore', windowsHide: true }).unref()
 }
 

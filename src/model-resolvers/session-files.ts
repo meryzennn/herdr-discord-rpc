@@ -57,6 +57,22 @@ export function newestOf(files: string[]): string | null {
   return best
 }
 
+/** The folder of each session seen so far; null for a subagent. It is in the first line, which never changes. */
+const folders = new Map<string, string | null>()
+
+function sessionFolder(file: string): string | null {
+  const known = folders.get(file)
+  if (known !== undefined) return known
+  const head = readSlice(file, 'head', HEAD_BYTES)
+  const cwd = CWD_FIELD.exec(head)?.[1]
+  const subagent = SUBAGENT_SESSION.test(head)
+  // Not remembered yet: the first line may still be on its way.
+  if (cwd === undefined && !subagent) return null
+  const folder = subagent ? null : normalizePath(JSON.parse(cwd!) as string)
+  folders.set(file, folder)
+  return folder
+}
+
 /** Newest recent session whose recorded `cwd` is the workspace, for the Codex and OMP layouts. */
 export function newestWorkspaceSession(sessions: string, worktreePath: string, layout: 'codex' | 'omp'): string | null {
   if (!existsSync(sessions)) {
@@ -79,12 +95,8 @@ export function newestWorkspaceSession(sessions: string, worktreePath: string, l
     .sort((a, b) => b.at - a.at)
     .slice(0, SESSIONS_SCANNED)
   for (const { file } of recent) {
-    const head = readSlice(file, 'head', HEAD_BYTES)
-    if (SUBAGENT_SESSION.test(head)) continue
-    const cwd = CWD_FIELD.exec(head)?.[1]
-    if (cwd !== undefined && samePath(normalizePath(JSON.parse(cwd) as string), wanted)) {
-      return file
-    }
+    const folder = sessionFolder(file)
+    if (folder !== null && samePath(folder, wanted)) return file
   }
   return null
 }

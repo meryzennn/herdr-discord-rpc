@@ -296,6 +296,18 @@ function newestOf(files) {
   }
   return best;
 }
+var folders = /* @__PURE__ */ new Map();
+function sessionFolder(file) {
+  const known = folders.get(file);
+  if (known !== void 0) return known;
+  const head = readSlice(file, "head", HEAD_BYTES);
+  const cwd = CWD_FIELD.exec(head)?.[1];
+  const subagent = SUBAGENT_SESSION.test(head);
+  if (cwd === void 0 && !subagent) return null;
+  const folder = subagent ? null : normalizePath(JSON.parse(cwd));
+  folders.set(file, folder);
+  return folder;
+}
 function newestWorkspaceSession(sessions, worktreePath, layout) {
   if (!existsSync(sessions)) {
     return null;
@@ -307,12 +319,8 @@ function newestWorkspaceSession(sessions, worktreePath, layout) {
     return { file, at: statSync(file).mtimeMs };
   }).sort((a, b) => b.at - a.at).slice(0, SESSIONS_SCANNED);
   for (const { file } of recent) {
-    const head = readSlice(file, "head", HEAD_BYTES);
-    if (SUBAGENT_SESSION.test(head)) continue;
-    const cwd = CWD_FIELD.exec(head)?.[1];
-    if (cwd !== void 0 && samePath(normalizePath(JSON.parse(cwd)), wanted)) {
-      return file;
-    }
+    const folder = sessionFolder(file);
+    if (folder !== null && samePath(folder, wanted)) return file;
   }
   return null;
 }
@@ -1265,7 +1273,7 @@ var presence_format_default = {
     ultra: { label: "Ultra", art: "ultracode" },
     persistent: { label: "Persistent", art: "persistent" }
   },
-  artBaseUrl: "https://raw.githubusercontent.com/meryzennn/herdr-discord-rpc/b8b4ae1fba81a37ed23aa49f6de88c72fe94de6d/assets",
+  artBaseUrl: "https://raw.githubusercontent.com/meryzennn/herdr-discord-rpc/v0.1.0/assets",
   workspaceOne: "space",
   workspaceMany: "spaces",
   sessionPrefix: "This session: ",
@@ -1523,7 +1531,7 @@ function start(directory2) {
   if (owner && owner.herdr === herdr && owner.build === buildId() && isAlive(owner.pid)) return;
   spawn(
     process.execPath,
-    [HELPER, "--run", directory2, String(herdr)],
+    ["--max-semi-space-size=1", HELPER, "--run", directory2, String(herdr)],
     { cwd: directory2, detached: true, stdio: "ignore", windowsHide: true }
   ).unref();
 }

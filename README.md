@@ -21,6 +21,10 @@ Oh My Pi · 3 agents · Working
 
 It is a Herdr mod with a small helper process. It starts with Herdr and needs no Discord token.
 
+![Illustration: the controls in Herdr, the Discord card, and the six statuses](preview.png)
+
+This is an illustration. Real cards vary with your Discord version and theme.
+
 ## Install
 
 You need:
@@ -31,7 +35,21 @@ You need:
 
 Tested on Windows. The code has paths for macOS and Linux, but nobody has tried them yet.
 
+**Your space name and repository link are public on Discord.** Turn on Incognito to hide them.
+
 A mod runs with your user rights, so read the code first if you do not know it.
+
+### With your agent
+
+Paste this to an agent in Herdr:
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: herdr.dev/mods/meryzennn/herdr-discord-rpc
+```
+
+When it is done, open **Discord RPC: Show controls** from the command palette.
+
+### By hand
 
 Windows (PowerShell):
 
@@ -49,9 +67,9 @@ cp -R herdr-discord-rpc/mods/herdr-discord-rpc ~/.config/herdr-app/mods/
 herdr-app do mod.open --name herdr-discord-rpc
 ```
 
-The last command opens the controls. Herdr opens them again on every start. To update, run `git pull` in the folder and copy it again.
+The last command opens the controls. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the controls by itself on every start.
 
-**Your folder name and repository link are public on Discord.** Turn on Incognito to hide them.
+To update, run `git pull` in the cloned folder and copy the mod again.
 
 ## Use
 
@@ -93,6 +111,30 @@ The card follows the space you have open. It shows the focused agent, or the one
 Model, effort, prompts and tokens come from the session logs of Claude Code, Codex, Oh My Pi, Pi and Antigravity on your computer. For an agent on another machine, the card leaves them out, along with the button.
 
 Terminal titles, prompts, commands, full paths and machine names are never sent.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph HERDR["Herdr app"]
+    LIVE["Spaces, agents, focus"] --> MOD["Mod<br/>controls, reads the state once a second"]
+  end
+  MOD -->|"state.json"| HELPER["Helper (Node.js)<br/>text, privacy, limits"]
+  LOGS["Session logs of the agent<br/>model, effort, tokens"] --> HELPER
+  GIT["Git origin of the folder"] --> HELPER
+  HELPER -->|"local connection"| DISCORD["Discord desktop app"]
+  DISCORD --> PROFILE(["Your profile"])
+  GITHUB["GIFs in this repository"] --> DISCORD
+```
+
+1. The **mod** reads what Herdr knows: your spaces, the agents in them and what they are doing. It writes a small state file when something changed.
+2. The **helper** turns that into a card. It adds the model and tokens from the agent's session log on your computer, and the repository link from Git.
+3. The helper sends the card to the **Discord app on your computer**. A mod cannot do this itself, because Herdr mods cannot open Discord's local socket.
+4. Discord loads the GIFs from this repository.
+
+The helper sends only when the card changed, at most every 4 seconds. Pause and Incognito do not wait. It reconnects when Discord restarts, and it exits when you close the controls or Herdr.
+
+It is light: on a Ryzen 5 with 12 threads, the helper used about 0.3% of one core and 32 MB of private memory over 3 minutes with a live card.
 
 ## Settings
 

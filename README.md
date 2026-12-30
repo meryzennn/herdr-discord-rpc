@@ -134,7 +134,7 @@ flowchart LR
 
 The helper sends only when the card changed, at most every 4 seconds. Pause and Incognito do not wait. It reconnects when Discord restarts, and it exits when you close the controls or Herdr.
 
-It is light: on a Ryzen 5 with 12 threads, the helper used about 0.2% of one core, with the short processes it starts, and less than 30 MB of private memory over 3 minutes with a working agent.
+It is light: on a Ryzen 5 with 12 threads, the helper used about 0.2% of one core, with the short processes it starts, and 37 MB of private memory after 30 minutes.
 
 ## Settings
 

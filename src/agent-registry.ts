@@ -1,0 +1,126 @@
+import builtin from '../config/agents.json' with { type: 'json' }
+import { isRecord } from './type-guards.ts'
+
+/**
+ * Names, artwork and model lookup for the agent ids Herdr reports.
+ *
+ * Resolution order: the user's `agents` map in config.json, then the built-in registry in
+ * config/agents.json, then a generated fallback. Resolution never throws.
+ */
+
+export type AgentEntry = {
+  /** Display name on Discord. */
+  name?: string
+  /** Public https image from the user's config; replaces the status badge for this agent. */
+  imageUrl?: string
+  /** Id of a model resolver module; absent means the tooltip names the agent. */
+  modelResolver?: string
+}
+
+export type ResolvedAgent = {
+  id: string
+  name: string
+  imageUrl: string | null
+  modelResolver: string | null
+  /** False when the id is in neither the user map nor the built-in registry. */
+  known: boolean
+}
+
+export type AgentRegistry = {
+  /** `reportedName` is what Herdr calls the agent; it names an agent without an entry here. */
+  resolve(id: string, reportedName?: string | null): ResolvedAgent
+  /** Logs once per key, so a condition that repeats every poll costs one line. */
+  noteOnce(key: string, message: string): void
+}
+
+export type AgentRegistryOptions = {
+  /** The raw `agents` value from config.json; validated here. */
+  overrides?: unknown
+  log?: (message: string) => void
+}
+
+const FIELDS = ['name', 'imageUrl', 'modelResolver'] as const
+
+/** "new-agent" becomes "New Agent". Splits on dashes, underscores and spaces. */
+export function prettifyAgentId(id: string): string {
+  const words = id.split(/[-_\s]+/).filter((part) => part.length > 0).map((part) => {
+    // Why spread: the first code point may be a surrogate pair.
+    const [first = ''] = part
+    return first.toUpperCase() + part.slice(first.length)
+  })
+  return words.length > 0 ? words.join(' ') : id
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/** Keeps the valid fields of one user entry and reports each rejected one. */
+function readOverride(id: string, raw: unknown, note: (key: string, message: string) => void): AgentEntry {
+  if (!isRecord(raw)) {
+    note(`override:${id}`, `config.json agents.${JSON.stringify(id)} must be an object; ignored.`)
+    return {}
+  }
+  const entry: AgentEntry = {}
+  for (const field of FIELDS) {
+    const value = raw[field]
+    if (value === undefined) continue
+    const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+    const valid = text.length > 0 && (field === 'imageUrl' ? isHttpsUrl(text) : true) &&
+      (field === 'modelResolver' ? !/\s/.test(text) : true)
+    if (valid) entry[field] = text
+    else note(`override:${id}:${field}`,
+      `config.json agents.${JSON.stringify(id)}.${field} is not valid${field === 'imageUrl' ? ' (an https URL is required)' : ''}; ignored.`)
+  }
+  return entry
+}
+
+export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRegistry {
+  const seen = new Set<string>()
+  const noteOnce = (key: string, message: string): void => {
+    if (seen.has(key)) return
+    seen.add(key)
+    try { options.log?.(message) } catch { /* logging must never break presence */ }
+  }
+
+  // A Map, so an id such as "constructor" or "__proto__" cannot reach Object.prototype.
+  const entries = new Map<string, AgentEntry>(Object.entries(builtin.agents))
+  const { overrides } = options
+  if (overrides !== undefined) {
+    if (!isRecord(overrides)) {
+      noteOnce('overrides', 'config.json "agents" must be an object of agent ids; ignored.')
+    } else {
+      for (const [id, raw] of Object.entries(overrides)) {
+        entries.set(id, { ...entries.get(id), ...readOverride(id, raw, noteOnce) })
+      }
+    }
+  }
+
+  return {
+    resolve(id: string, reportedName?: string | null): ResolvedAgent {
+      const fallback = reportedName?.trim() || prettifyAgentId(id)
+      const entry = entries.get(id)
+      if (entry === undefined) {
+        noteOnce(`unknown:${id}`,
+          `Unknown agent id ${JSON.stringify(id.slice(0, 64))}: using the name ${JSON.stringify(fallback.slice(0, 64))}. ` +
+          'Add it under "agents" in config.json to set another name, an image and a model resolver.')
+        return { id, name: fallback, imageUrl: null, modelResolver: null, known: false }
+      }
+      return {
+        id,
+        name: entry.name ?? fallback,
+        imageUrl: entry.imageUrl ?? null,
+        modelResolver: entry.modelResolver ?? null,
+        known: true
+      }
+    },
+    noteOnce
+  }
+}
+
+/** Built-in entries only, silent. Used when a caller supplies no registry. */
+export const builtinRegistry: AgentRegistry = createAgentRegistry()

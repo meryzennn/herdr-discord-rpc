@@ -1,0 +1,155 @@
+{
+  "agents": {
+    "claude": {
+      "name": "Claude",
+      "modelResolver": "claude"
+    },
+    "claude-agent-teams": {
+      "name": "Claude",
+      "modelResolver": "claude"
+    },
+    "codex": {
+      "name": "Codex",
+      "modelResolver": "codex"
+    },
+    "omp": {
+      "name": "Oh My Pi",
+      "modelResolver": "omp"
+    },
+    "antigravity": {
+      "name": "Antigravity",
+      "modelResolver": "antigravity"
+    },
+    "agy": {
+      "name": "Antigravity",
+      "modelResolver": "antigravity"
+    },
+    "opencode": {
+      "name": "OpenCode"
+    },
+    "opencode2": {
+      "name": "OpenCode"
+    },
+    "command-code": {
+      "name": "Command Code"
+    },
+    "dsh": {
+      "name": "DeepSeek Harness"
+    },
+    "grok": {
+      "name": "Grok"
+    },
+    "hermes": {
+      "name": "Hermes"
+    },
+    "cursor": {
+      "name": "Cursor"
+    },
+    "gemini": {
+      "name": "Gemini"
+    },
+    "copilot": {
+      "name": "GitHub Copilot"
+    },
+    "amp": {
+      "name": "Amp"
+    },
+    "aider": {
+      "name": "Aider"
+    },
+    "goose": {
+      "name": "Goose"
+    },
+    "devin": {
+      "name": "Devin"
+    },
+    "kimi": {
+      "name": "Kimi"
+    },
+    "qwen-code": {
+      "name": "Qwen Code"
+    },
+    "codebuddy": {
+      "name": "CodeBuddy"
+    },
+    "openclaude": {
+      "name": "OpenClaude"
+    },
+    "ante": {
+      "name": "Ante"
+    },
+    "trae": {
+      "name": "Trae"
+    },
+    "muse": {
+      "name": "Muse"
+    },
+    "reasonix": {
+      "name": "Reasonix"
+    },
+    "zcode": {
+      "name": "ZCode"
+    },
+    "autohand": {
+      "name": "Autohand Code"
+    },
+    "mimo-code": {
+      "name": "MiMo Code"
+    },
+    "minimax-code": {
+      "name": "MiniMax Code"
+    },
+    "pi": {
+      "name": "Pi",
+      "modelResolver": "pi"
+    },
+    "prime-agent": {
+      "name": "Prime Agent"
+    },
+    "qoder": {
+      "name": "Qoder CLI"
+    },
+    "qoder-cn": {
+      "name": "Qoder CLI China"
+    },
+    "kilo": {
+      "name": "Kilocode"
+    },
+    "kiro": {
+      "name": "Kiro"
+    },
+    "crush": {
+      "name": "Charm"
+    },
+    "aug": {
+      "name": "Auggie"
+    },
+    "cline": {
+      "name": "Cline"
+    },
+    "codebuff": {
+      "name": "Codebuff"
+    },
+    "freebuff": {
+      "name": "Freebuff"
+    },
+    "continue": {
+      "name": "Continue"
+    },
+    "droid": {
+      "name": "Droid"
+    },
+    "mistral-vibe": {
+      "name": "Mistral Vibe"
+    },
+    "rovo": {
+      "name": "Rovo Dev"
+    },
+    "openclaw": {
+      "name": "OpenClaw"
+    },
+    "jcode": {
+      "name": "Jcode"
+    }
+  }
+}

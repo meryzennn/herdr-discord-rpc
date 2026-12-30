@@ -1,0 +1,24 @@
+{
+  "name": "herdr-discord-rpc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Discord Rich Presence for Herdr spaces and coding agents.",
+  "license": "MIT",
+  "author": {
+    "name": "meryzennn"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"src/*.test.ts\" \"config/scripts/*.test.mjs\"",
+    "typecheck": "tsc --noEmit",
+    "build": "node config/scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
+    "typescript": "^5.9.2"
+  }
+}

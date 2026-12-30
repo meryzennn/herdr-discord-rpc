@@ -71,7 +71,7 @@ The last command opens a small ram icon in the sidebar. The card appears on your
 
 ### Update
 
-Once a day the mod asks GitHub for a newer release. When there is one, the icon gets a second dot and its menu shows **Update** with the version. Click it: Herdr loads the new version without a restart. Nothing is installed without your click.
+Once a day the mod asks GitHub for a newer release. When there is one, the icon gets a second dot and its menu shows **Update** with the version. Click it: Herdr loads the new version without a restart. To look right away, click **Check for updates** in the menu. Nothing is installed without your click.
 
 An update replaces the files in `mods/herdr-discord-rpc`. Your settings stay, and the replaced files are kept in `data/herdr-discord-rpc/previous`. If a download fails, the version you have stays.
 
@@ -91,7 +91,8 @@ The dot on the icon shows the state. Click the icon for the menu:
 | **The helper did not start** | The reason is below it. |
 | Pause / Resume | Removes the card, or brings it back. |
 | Incognito | Hides or shows your project. |
-| Update | Only when a newer release is out: installs it. If it fails, nothing changes and the reason is shown. |
+| Check for updates | Shows your version. Click to look for a newer release now. |
+| Update | A newer release is out. Click to install it. If it fails, nothing changes and the reason is shown. |
 
 The command palette has the same actions, plus **Discord RPC: Show icon** and **Discord RPC: Close**. Closing the icon removes the card from Discord after a few seconds.
 

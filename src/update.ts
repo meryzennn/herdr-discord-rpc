@@ -40,6 +40,7 @@ export function isCheckDue(directory: string, now = Date.now()): boolean {
 
 async function get(request: Request, url: string): Promise<Response> {
   const response = await request(url, { signal: AbortSignal.timeout(REQUEST_MS) })
+    .catch(() => { throw new Error('GitHub cannot be reached') })
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`)
   return response
 }

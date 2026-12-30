@@ -83,7 +83,7 @@ export default class DiscordRpc extends View {
         const command = await nextCommand();
         if (command === "toggle") this.toggle("paused", cx);
         else if (command === "incognito") this.toggle("incognito", cx);
-        else if (command === "update") this.installUpdate(cx);
+        else if (command === "update") this.updateNow(cx);
         else if (command === "close") closeOverlay(props().overlay);
       }
     });
@@ -91,7 +91,7 @@ export default class DiscordRpc extends View {
 
   /** Moves the icon with the app window and the sidebar. An icon of an older version has no spot, so it moves too. */
   follow(cx) {
-    if (this.closing || this.updating || this.moving || !window()?.visible) return;
+    if (this.closing || this.working || this.moving || !window()?.visible) return;
     const { name } = spot();
     if (name === props().spot) return;
     // Not while something is still being dragged.
@@ -109,7 +109,8 @@ export default class DiscordRpc extends View {
     const view = {
       state: paused ? "paused" : this.failure ? "error" : this.status?.state === "connected" ? "connected" : "waiting",
       detail: paused ? null : this.failure ?? this.status?.error ?? null,
-      newVersion: this.newVersion ?? null, updating: Boolean(this.updating), updateError: this.updateError ?? null,
+      version: this.version ?? null, newVersion: this.newVersion ?? null, working: this.working ?? null,
+      upToDate: Boolean(this.upToDate), updateError: this.updateError ?? null,
     };
     if (JSON.stringify(view) !== JSON.stringify(shared(VIEW))) setShared(VIEW, view);
   }
@@ -122,21 +123,44 @@ export default class DiscordRpc extends View {
     this.sync(cx);
   }
 
-  installUpdate(cx) {
-    if (!this.newVersion || this.updating) return;
-    this.updating = true;
+  /** Installs the release that was found, or looks for one now. */
+  updateNow(cx) {
+    if (this.working) return;
+    const tag = this.newVersion;
+    this.working = tag ? "Updating" : "Checking";
+    this.updateError = null;
     this.publish();
     cx.spawn(async cx => {
+      let error;
       try {
         // Herdr reloads the mod when its files change, and the new copy starts the new helper.
-        const result = await exec("node", [appHome() + "/mods/" + NAME + "/helper.mjs", "--update", this.data, this.newVersion], { timeout: 60_000 });
-        this.updateError = result.code === 0 ? null : result.stderr.trim().split("\n").at(-1) || "The update did not run.";
-      } catch (error) {
-        this.updateError = String(error);
+        error = await (tag ? this.helper("--update", this.data, tag) : this.helper("--check", this.data));
+        if (!tag && !error) await this.readUpdate();
+      } catch (reason) {
+        error = String(reason);
       }
-      this.updating = false;
+      this.updateError = error ? (tag ? "Update" : "Check") + " failed: " + error : null;
+      this.upToDate = !tag && !error && !this.newVersion;
+      this.working = null;
       this.publish();
+      // An answer of today says nothing about tomorrow.
+      if (this.upToDate) cx.timer.after(10_000, () => {
+        this.upToDate = false;
+        this.publish();
+      });
     });
+  }
+
+  /** Runs the helper program once. Resolves with the reason when it failed, else null. */
+  async helper(...args) {
+    const { code, stderr } = await exec("node", [appHome() + "/mods/" + NAME + "/helper.mjs", ...args], { timeout: 60_000 });
+    return code === 0 ? null : stderr.trim().split("\n").at(-1) || "The helper gave no reason.";
+  }
+
+  async readUpdate() {
+    const { current = null, version = null } = JSON.parse(await readTextFile(this.data + "/update.json") ?? "{}");
+    this.version = current;
+    this.newVersion = version;
   }
 
   sync(cx) {
@@ -154,9 +178,8 @@ export default class DiscordRpc extends View {
         const wait = this.failure || this.status?.state === "stopped" ? STOPPED_CHECK_MS : HELPER_CHECK_MS;
         if (Date.now() - this.helperAt >= wait && !this.closing) {
           this.helperAt = Date.now();
-          const result = await exec("node", [appHome() + "/mods/" + NAME + "/helper.mjs", "--start", this.data]);
-          this.failure = result.code === 0 ? null : result.stderr.trim().split("\n").at(-1) || "The helper did not start.";
-          this.newVersion = JSON.parse(await readTextFile(this.data + "/update.json") ?? "null")?.version ?? null;
+          this.failure = await this.helper("--start", this.data);
+          await this.readUpdate();
         }
         this.status = JSON.parse(await readTextFile(this.data + "/status.json") ?? "null");
       } catch (error) {
@@ -208,12 +231,12 @@ export default class DiscordRpc extends View {
   }
 
   renderMenu(t) {
-    const { state, detail, newVersion, updating, updateError } = shared(VIEW) ?? {};
+    const { state, detail, version, newVersion, working, upToDate, updateError } = shared(VIEW) ?? {};
     const { paused = false, incognito = false } = shared(NAME) ?? {};
     const items = [
       ["toggle", paused ? "Resume" : "Pause", ""],
       ["incognito", "Incognito", incognito ? "On" : "Off"],
-      ...(newVersion ? [["update", updating ? "Updating" : updateError ? "Try the update again" : "Update", newVersion]] : []),
+      ["update", working ?? (newVersion ? "Update" : "Check for updates"), newVersion ?? (upToDate ? "Up to date" : version ?? "")],
     ];
     // The icon does the work: this copy goes away with the menu.
     const choose = i => { if (items[i]) run(NAME + "." + items[i][0]); };
@@ -234,8 +257,8 @@ export default class DiscordRpc extends View {
       .child(div().mx(7).my(4).h(1).bg(t.border))
       .children(items.map(([command, label, value], i) => h_flex().id("discord-rpc-" + command).h(31).px(8).gap(9).rounded(7).items_center()
         .justify_between().text_color(t.foreground).when(i === this.at, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
-        .on_click(() => choose(i)).child(label).child(div().text_size(11.5).text_color(command === "update" ? t.accent : t.dim).child(value))))
-      .when(Boolean(updateError) && !updating, el => el.child(note("Update failed: " + updateError, t.blocked)));
+        .on_click(() => choose(i)).child(label).child(div().text_size(11.5).text_color(command === "update" && newVersion ? t.accent : t.dim).child(value))))
+      .when(Boolean(updateError), el => el.child(note(updateError, t.blocked)));
   }
 }
 

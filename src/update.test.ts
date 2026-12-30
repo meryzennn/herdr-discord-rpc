@@ -62,7 +62,7 @@ it('checks once a day and offers only a newer release', async () => {
 it('keeps the last answer and stays due when GitHub cannot be reached', async () => {
   const old = { current: VERSION, checkedAt: 0, version: TAG }
   writeFileSync(join(data, 'update.json'), JSON.stringify(old))
-  await assert.rejects(checkForUpdate(data, async () => { throw new Error('offline') }))
+  await assert.rejects(checkForUpdate(data, async () => { throw new TypeError('fetch failed') }), /GitHub cannot be reached/)
   await assert.rejects(checkForUpdate(data, async () => new Response('', { status: 403 })), /403/)
   await assert.rejects(checkForUpdate(data, release(undefined)))
   assert.deepEqual(saved(), old)

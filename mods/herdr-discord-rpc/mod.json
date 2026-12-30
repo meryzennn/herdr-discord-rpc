@@ -5,6 +5,6 @@
     { "title": "Discord RPC: Close", "command": "herdr-discord-rpc.close", "words": "presence stop hide" },
     { "title": "Discord RPC: Pause or resume", "command": "herdr-discord-rpc.toggle", "words": "presence" },
     { "title": "Discord RPC: Toggle Incognito", "command": "herdr-discord-rpc.incognito", "words": "presence privacy" },
-    { "title": "Discord RPC: Install update", "command": "herdr-discord-rpc.update", "words": "presence upgrade version" }
+    { "title": "Discord RPC: Update", "command": "herdr-discord-rpc.update", "words": "presence upgrade version check install" }
   ]
 }

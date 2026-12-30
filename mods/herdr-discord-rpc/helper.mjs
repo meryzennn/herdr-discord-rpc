@@ -1511,7 +1511,7 @@ import { join as join6 } from "node:path";
 // package.json
 var package_default = {
   name: "herdr-discord-rpc",
-  version: "0.1.4",
+  version: "0.1.5",
   private: true,
   type: "module",
   description: "Discord Rich Presence for Herdr spaces and coding agents.",
@@ -1560,7 +1560,9 @@ function isCheckDue(directory2, now = Date.now()) {
   return true;
 }
 async function get(request, url) {
-  const response = await request(url, { signal: AbortSignal.timeout(REQUEST_MS) });
+  const response = await request(url, { signal: AbortSignal.timeout(REQUEST_MS) }).catch(() => {
+    throw new Error("GitHub cannot be reached");
+  });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
   return response;
 }

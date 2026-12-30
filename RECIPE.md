@@ -12,7 +12,7 @@ The picture is an illustration. Real cards vary with your Discord version and th
 
 - An 8 px dot at its lower right: `done` color when connected, `working` while waiting, `dim` when paused, `blocked` on an error.
 - A second dot in `accent` at its upper right, only when GitHub has a newer release.
-- A click opens a 236 px popup beside it, in the look of Herdr's own menus: the state with its dot and the reason when there is one, a line, then `Pause` or `Resume`, `Incognito` with `On` or `Off`, and `Update` with the version when there is one.
+- A click opens a 236 px popup beside it, in the look of Herdr's own menus: the state with its dot and the reason when there is one, a line, then `Pause` or `Resume`, `Incognito` with `On` or `Off`, and `Check for updates` with the installed version. When there is a newer release, that row is `Update` with its version in `accent`.
 - The icon moves within a moment when the sidebar opens, folds or gets another width, and when the size of the Herdr window changes. Each window size remembers its own spot, one for the open and one for the folded sidebar.
 
 **On Discord:** a Playing card named Herdr.
@@ -32,9 +32,10 @@ The picture is an illustration. Real cards vary with your Discord version and th
 - The card follows the shown space: its focused agent, else the one that changed last. Without an agent it is only the name and the timer.
 - Counts cover all agents with a pane and the spaces that hold them.
 - `Pause` removes the card at once. `Incognito` replaces the project with `Working on Herdr` and drops the space count and the button.
+- `Check for updates` asks GitHub now and shows `Up to date` for 10 seconds, or turns into `Update`.
 - `Update` installs the newer release. Nothing is installed without that click. A failed one shows the reason in the menu.
 - The menu stays open after a click, so the new state shows. Arrow keys and Enter work too.
-- Palette: Show icon, Close, Pause or resume, Toggle Incognito, Install update. There are no default keys.
+- Palette: Show icon, Close, Pause or resume, Toggle Incognito, Update. There are no default keys.
 - Closing the icon removes the card after 5 seconds.
 
 ## Built from
@@ -46,7 +47,7 @@ The picture is an illustration. Real cards vary with your Discord version and th
 - `helper.mjs`: a Node program without dependencies, bundled from `src/` in this repository. It reads the state file, the agents' session logs and `git config remote.origin.url`, and talks to Discord over its local IPC socket.
 - Programs it runs: `node` (the helper), and `git` from the helper.
 - Files it writes: `state.json`, `status.json`, `helper.json` and `update.json` in `data/herdr-discord-rpc/`. An update writes its own `mods/herdr-discord-rpc/` and keeps the replaced files in `previous/` in the data folder. It reads an optional `config.json` there. Pause and Incognito are in `shared("herdr-discord-rpc")`, and what the icon tells the menu is in `shared("herdr-discord-rpc.view")`.
-- Network: a short `node helper.mjs --check` asks the GitHub API for the latest release once a day. A click on `Update` downloads the mod's files from that release. Discord loads the GIFs from this repository on GitHub.
+- Network: a short `node helper.mjs --check` asks the GitHub API for the latest release once a day, and on a click on `Check for updates`. A click on `Update` downloads the mod's files from that release. Discord loads the GIFs from this repository on GitHub.
 - Art: Aseprite files in `assets/source/`. The ram is adapted from the Herdr logo (Apache-2.0).
 
 ## Watch out

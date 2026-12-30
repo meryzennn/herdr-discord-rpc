@@ -44,10 +44,16 @@ A mod runs with your user rights, so read the code first if you do not know it.
 Paste this to an agent in Herdr:
 
 ```text
-Read ~/.config/herdr-app/AGENTS.md, then add this mod: herdr.dev/mods/meryzennn/herdr-discord-rpc
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/meryzennn/herdr-discord-rpc
 ```
 
 When it is done, open **Discord RPC: Show icon** from the command palette.
+
+To get a button in the top bar next to **Files** instead of the icon, paste this too. It needs a layout of your own:
+
+```text
+Put the Discord RPC button in the bar of my layout, as described under "In your layout's own bar" in https://github.com/meryzennn/herdr-discord-rpc
+```
 
 ### By hand
 
@@ -68,6 +74,8 @@ herdr-app do mod.open --name herdr-discord-rpc
 ```
 
 The last command opens a small ram icon in the sidebar. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the icon by itself on every start.
+
+Do you want a button in the top bar instead? See [In your layout's own bar](#in-your-layouts-own-bar).
 
 ### Update
 
@@ -94,28 +102,37 @@ The dot on the icon shows the state. Click the icon for the menu:
 | Check for updates | Shows your version. Click to look for a newer release now. |
 | Update | A newer release is out. Click to install it. If it fails, nothing changes and the reason is shown. |
 
+The command palette has the same actions, plus **Discord RPC: Show icon** and **Discord RPC: Close**. Closing the icon removes the card from Discord after a few seconds.
+
+The icon belongs to one Herdr layout. If you use several, open it once in each.
+
 ### In your layout's own bar
 
-The icon is a window over Herdr. In a layout of your own, it can be a real part of the bar instead. Add this mod as a block, and the window goes away:
+The icon is a window over Herdr. In a layout of your own, it can be a real part of the bar instead, and the window goes away. Herdr's own layouts are read-only, so duplicate one first with **Duplicate layout** in the command palette. Then edit `~/.config/herdr-app/layouts/<name>.json`. Herdr applies it when you save.
+
+**Any layout: the ram icon as a block.** Add this to the `children` of a row, such as the one that holds your tab bar:
 
 ```json
 { "id": "discord-rpc", "type": "block", "size": { "px": 36 }, "content": { "mod": "herdr-discord-rpc" } }
 ```
 
-If your tab bar takes buttons, like Better Tabs in the Estro layout, use a button next to **Files**. Add it to `buttons` in the props of `better-tabs`:
+**Better Tabs, as in the Estro layout: a button next to Files.** It takes two entries. First the button, at the start of `buttons` in the props of `better-tabs`:
 
 ```json
 { "id": "discord-rpc", "label": "RPC", "icon": "mods/herdr-discord-rpc/ram.svg", "group": "panels",
   "action": { "type": "command", "name": "herdr-discord-rpc.menu" } }
 ```
 
-It still needs the block to do the work, but without an icon and without a width: `"size": { "px": 0 }, "min": 0`, and `"props": { "icon": false }` beside `"mod"`. Such a button has no dot. The menu shows the state.
+Then an invisible block that does the work, at the end of the `children` of `tabs-row`:
 
-Herdr's own layouts are read-only. Duplicate one first with **Duplicate layout** in the command palette.
+```json
+{ "id": "discord-rpc", "type": "block", "size": { "px": 0 }, "min": 0,
+  "content": { "mod": "herdr-discord-rpc", "props": { "icon": false } } }
+```
 
-The command palette has the same actions, plus **Discord RPC: Show icon** and **Discord RPC: Close**. Closing the icon removes the card from Discord after a few seconds.
+This button has no dot. The menu shows the state.
 
-The icon belongs to one Herdr layout. If you use several, open it once in each.
+With either one, presence runs while the layout is shown, and **Discord RPC: Close** pauses it.
 
 ## What Discord shows
 
@@ -168,7 +185,7 @@ It is light: on a Ryzen 5 with 12 threads, the helper used about 0.2% of one cor
 
 ## Settings
 
-Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then run **Discord RPC: Close**, wait 10 seconds and run **Discord RPC: Show icon**.
+Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then run **Discord RPC: Close**, wait 10 seconds and run **Discord RPC: Show icon**. With the mod in your layout's bar, restart Herdr instead.
 
 ```json
 {
@@ -195,7 +212,7 @@ Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then 
 
 ## Remove
 
-Run **Discord RPC: Close** from the command palette, then delete `mods/herdr-discord-rpc` and `data/herdr-discord-rpc` in `~/.config/herdr-app`.
+If you added the mod to a layout, take its entries out of that file first. Run **Discord RPC: Close** from the command palette, then delete `mods/herdr-discord-rpc` and `data/herdr-discord-rpc` in `~/.config/herdr-app`.
 
 ## Development
 

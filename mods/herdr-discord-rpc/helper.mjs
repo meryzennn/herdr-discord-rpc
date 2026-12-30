@@ -1427,6 +1427,7 @@ function createPresenceController(deps) {
 var PUSH_GAP_MS = 4e3;
 var RETRY_MS = 1e4;
 var LOOKUP_MS = 1e4;
+var LOOKUP_AT_REST_MS = 6e4;
 var NO_AGENT = { projectName: null, agentType: null, runningAgentCount: 0, activeWorkspaceCount: 0 };
 function createSession(options) {
   const { transport, registry } = options;
@@ -1438,7 +1439,7 @@ function createSession(options) {
   const lookup = async ({ agent, cwd }) => {
     if (agent === null || cwd === null) return null;
     const key = JSON.stringify([agent.id, cwd, agent.status, agent.tool]);
-    if (found?.key !== key || now() - found.at >= LOOKUP_MS) {
+    if (found?.key !== key || now() - found.at >= (agent.status === "working" ? LOOKUP_MS : LOOKUP_AT_REST_MS)) {
       found = { key, at: now(), value: await options.lookup(agent.id, cwd) };
     }
     return found.value;
@@ -1507,6 +1508,7 @@ var HELPER = fileURLToPath(import.meta.url);
 var TICK_MS = 1e3;
 var CLOSED_GRACE_MS = 5e3;
 var CLEAR_TIMEOUT_MS = 1e3;
+var REPO_MS = 5 * 6e4;
 var ownerPath = (directory2) => join6(directory2, "helper.json");
 function readOwner(directory2) {
   try {
@@ -1554,15 +1556,19 @@ async function run(directory2, herdr) {
     present = true;
     return state = parseHerdrState(source) ?? state;
   };
+  let repo = null;
   const session = createSession({
     readState,
     transport,
     registry,
-    lookup: async (agentId, cwd) => ({
-      ...findAgentDetails(agentId, cwd, void 0, registry, config.showTokens),
-      model: findAgentModel(agentId, cwd, void 0, registry),
-      repoUrl: await readRepoUrl(cwd)
-    })
+    lookup: async (agentId, cwd) => {
+      if (repo?.cwd !== cwd || Date.now() - repo.at >= REPO_MS) repo = { cwd, at: Date.now(), url: await readRepoUrl(cwd) };
+      return {
+        ...findAgentDetails(agentId, cwd, void 0, registry, config.showTokens),
+        model: findAgentModel(agentId, cwd, void 0, registry),
+        repoUrl: repo.url
+      };
+    }
   });
   let written = "";
   const writeStatus = (status) => {

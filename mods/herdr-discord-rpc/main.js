@@ -7,8 +7,10 @@ import {
 import { buildState } from "./state.js";
 
 const NAME = "herdr-discord-rpc";
-/** The helper is started again this often; it exits at once when one is running. */
-const HELPER_CHECK_MS = 60_000;
+/** Each check starts a short Node process, so it is rare. It brings back a helper that crashed. */
+const HELPER_CHECK_MS = 10 * 60_000;
+/** Sooner when the helper said that it stopped. A click on RPC checks at once. */
+const STOPPED_CHECK_MS = 60_000;
 
 /** The controls: a small window that Herdr reopens on every start. Presence runs while it is open. */
 export default class DiscordRpc extends View {
@@ -39,6 +41,7 @@ export default class DiscordRpc extends View {
   toggle(key, cx) {
     const options = shared(NAME) ?? {};
     setShared(NAME, { ...options, [key]: !options[key] });
+    if (key === "paused") this.helperAt = 0;
     this.sync(cx);
     cx.notify();
   }
@@ -55,7 +58,8 @@ export default class DiscordRpc extends View {
         // Compared with the file, because a copy that just closed may have written after this one.
         const old = await readTextFile(this.data + "/state.json");
         if (old !== state && !this.closing) await writeTextFile(this.data + "/state.json", state, old);
-        if (Date.now() - this.helperAt >= HELPER_CHECK_MS && !this.closing) {
+        const wait = this.failure || this.status?.state === "stopped" ? STOPPED_CHECK_MS : HELPER_CHECK_MS;
+        if (Date.now() - this.helperAt >= wait && !this.closing) {
           this.helperAt = Date.now();
           const result = await exec("node", [appHome() + "/mods/" + NAME + "/helper.mjs", "--start", this.data]);
           this.failure = result.code === 0 ? null : result.stderr.trim().split("\n").at(-1) || "The helper did not start.";

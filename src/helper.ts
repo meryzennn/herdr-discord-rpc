@@ -22,6 +22,8 @@ const TICK_MS = 1_000
 /** A mod reload closes the controls for a moment; the card stays up that long. */
 const CLOSED_GRACE_MS = 5_000
 const CLEAR_TIMEOUT_MS = 1_000
+/** Each look at the origin starts a git process, and the origin hardly ever changes. */
+const REPO_MS = 5 * 60_000
 
 /** The running helper. The newest one owns the file; any other sees that and exits. */
 type Owner = { pid: number; herdr: number; build: number }
@@ -80,13 +82,17 @@ async function run(directory: string, herdr: number): Promise<void> {
     return state = parseHerdrState(source) ?? state
   }
 
+  let repo: { cwd: string; at: number; url: string | null } | null = null
   const session = createSession({
     readState, transport, registry,
-    lookup: async (agentId, cwd) => ({
-      ...findAgentDetails(agentId, cwd, undefined, registry, config.showTokens),
-      model: findAgentModel(agentId, cwd, undefined, registry),
-      repoUrl: await readRepoUrl(cwd)
-    })
+    lookup: async (agentId, cwd) => {
+      if (repo?.cwd !== cwd || Date.now() - repo.at >= REPO_MS) repo = { cwd, at: Date.now(), url: await readRepoUrl(cwd) }
+      return {
+        ...findAgentDetails(agentId, cwd, undefined, registry, config.showTokens),
+        model: findAgentModel(agentId, cwd, undefined, registry),
+        repoUrl: repo.url
+      }
+    }
   })
 
   let written = ''

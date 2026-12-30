@@ -135,6 +135,15 @@ it('reads the files again every 10 seconds, or when the agent changes', async ()
   assert.equal(h.lookups, 3)
 })
 
+it('reads the files of an agent at rest once a minute', async () => {
+  const h = harness()
+  h.state = { ...STATE, agent: { ...AGENT, status: 'done' } }
+  for (let second = 0; second < 60; second++) { await h.tick(); h.now += 1000 }
+  assert.equal(h.lookups, 1)
+  await h.tick()
+  assert.equal(h.lookups, 2)
+})
+
 it('reports a missing Discord and tries again after 10 seconds', async () => {
   const h = harness()
   h.online = false

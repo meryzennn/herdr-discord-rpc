@@ -1,6 +1,6 @@
 # Plan
 
-Status: the helper, the art and the mod are written, run on Windows, and are released as v0.1.0. Facts below were checked against Herdr app 0.1.21 and orca-discord-rpc v0.7.0. Items marked **unverified** still need a test.
+Status: the helper, the art and the mod are written, run on Windows, and are released. Facts below were checked against Herdr app 0.1.21 and orca-discord-rpc v0.7.0. Items marked **unverified** still need a test.
 
 ## The card
 
@@ -69,7 +69,7 @@ A mod cannot reach Discord by itself: its `net` module speaks TCP only, and Disc
 - Kept windows belong to one layout. A layout switch closes the window, so each layout needs it opened once.
 - `mod.json` adds palette entries to show or close the controls, pause or resume, and toggle Incognito.
 - Compares its state with `state.json` once a second. Pause and Incognito are kept in Herdr's shared state.
-- Writes `state.json` when something changed. Runs `node helper.mjs --start <data folder>` when it opens and once a minute, so a crashed helper comes back. The fields are the `HerdrState` type in `src/herdr-state.ts`, plus `"version": 1`.
+- Writes `state.json` when something changed. Runs `node helper.mjs --start <data folder>` when it opens, on a click on RPC, and every 10 minutes, so a crashed helper comes back. It waits only a minute after an error or when the helper reports `stopped`. The fields are the `HerdrState` type in `src/herdr-state.ts`, plus `"version": 1`.
 - Agent `id` is Herdr's `program.key`, which already turns names like `claude-code` into `claude`. When the key is the generic `agent`, use `app`.
 - `cwd` is null for an agent on another machine. `tool` is true for an agent other than Oh My Pi.
 - Featured agent: the focused one, else the most recently changed one in the selected space.
@@ -107,7 +107,7 @@ All in `<appHome>/data/herdr-discord-rpc/`:
 
 Left out: uploaded static artwork, `pollMs`, environment overrides, and everything that talks to Orca.
 
-An agent without a registry entry gets the name Herdr reports. `artBaseUrl` names the release tag.
+An agent without a registry entry gets the name Herdr reports. `artBaseUrl` names the release tag that last changed the art.
 
 ## Repository
 
@@ -131,7 +131,7 @@ Node.js must be on `PATH`. Herdr does not ship one for mods.
 3. **Mod.** Done. `herdr-app check` passes. Pause, Incognito, close and reopen work in the running app.
    Still open: the acceptance list below, seen on a Discord profile, and a start of Herdr with the mod installed.
 4. **Art.** Made: six scenes and the logo, see [ART.md](ART.md).
-5. **Release.** For each version: set the version in `package.json`, point `artBaseUrl` at the new tag, build, and push the commit and the tag together. The mod is listed at herdr.dev/mods through the GitHub topic `herdr-mod`, `RECIPE.md` and `preview.png`.
+5. **Release.** For each version: set the version in `package.json`, point `artBaseUrl` at the new tag if a GIF changed, build, and push the commit and the tag together. The mod is listed at herdr.dev/mods through the GitHub topic `herdr-mod`, `RECIPE.md` and `preview.png`.
 
 Windows first. The ported IPC code already has Unix socket paths, but macOS and Linux count as supported only after someone runs the acceptance list there.
 

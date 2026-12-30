@@ -10,8 +10,9 @@ import { buildActivity } from './presence.ts'
 const PUSH_GAP_MS = 4_000
 /** Wait after a failed update; usually Discord is not running. */
 const RETRY_MS = 10_000
-/** Session logs are read again this often while nothing else changes. */
+/** Session logs are read again this often while nothing else changes. An agent at rest writes nothing. */
 const LOOKUP_MS = 10_000
+const LOOKUP_AT_REST_MS = 60_000
 
 /** What the files on this computer say about the agent and its folder. */
 export type Lookup = AgentDetails & { model: string | null; repoUrl: string | null }
@@ -41,7 +42,7 @@ export function createSession(options: SessionOptions): { tick(): Promise<Sessio
   const lookup = async ({ agent, cwd }: HerdrState): Promise<Lookup | null> => {
     if (agent === null || cwd === null) return null
     const key = JSON.stringify([agent.id, cwd, agent.status, agent.tool])
-    if (found?.key !== key || now() - found.at >= LOOKUP_MS) {
+    if (found?.key !== key || now() - found.at >= (agent.status === 'working' ? LOOKUP_MS : LOOKUP_AT_REST_MS)) {
       found = { key, at: now(), value: await options.lookup(agent.id, cwd) }
     }
     return found.value

@@ -21,10 +21,13 @@ const STOPPED_CHECK_MS = 60_000;
 /** A maximized window is a few pixels larger than a restored one on the same monitor. Both count as one size. */
 const roughly = px => Math.round(px / 50) * 50;
 
+const uses = (node, mod) => node?.content?.mod === mod || Boolean(node?.children?.some(child => uses(child, mod)));
+
 /**
  * Where the icon belongs. In an open sidebar that is the "Spaces" heading, left of its + button: nothing else is ever
  * there, however narrow the sidebar is. A folded one has no such room, so the icon is above the footer (32 px) and the
- * row that unfolds the sidebar (28 px).
+ * row that unfolds the sidebar (28 px). Better Sidebar (the Estro layout) has two buttons in a heading 3 px lower, and
+ * a footer of 37 px.
  *
  * Herdr remembers where a window was dropped by its key. With the size of the app window in the key, a spot from one
  * monitor is not used on another. `name` changes whenever the icon has to move.
@@ -36,14 +39,15 @@ function spot() {
   const wide = sidebar && !sidebar.hidden ? sidebar.size?.px ?? 0 : 0;
   // From this width on, Herdr draws the open sidebar.
   const open = wide >= 160;
-  const left = open ? wide - 16 - ICON - 2 - ICON : Math.max(0, wide / 2 - KEEP_SHOWN / 2 + 2);
+  const better = uses(sidebar, "better-sidebar");
+  const left = open ? wide - 16 - (better ? 2 : 1) * (ICON + 2) - ICON : Math.max(0, wide / 2 - KEEP_SHOWN / 2 + 2);
   // The heading is 30 px high and starts 47 px from the top. On macOS the search field is above it.
   const search = window()?.platform === "macos" && !window().fullscreen ? 28 : 0;
-  const top = open ? (47 + search + (30 - ICON) / 2) * zoom : height - (32 + 28 + 2 + ICON) * zoom;
+  const top = open ? ((better ? 50 : 47) + search + (30 - ICON) / 2) * zoom : height - ((better ? 37 : 32) + 28 + 2 + ICON) * zoom;
   const at = { x: Math.round(left * zoom), y: Math.round(top) };
   return {
     at, open,
-    key: NAME + "-" + roughly(width) + "x" + roughly(height) + (open ? "-open" : ""),
+    key: NAME + "-" + roughly(width) + "x" + roughly(height) + (better ? "-better" : "") + (open ? "-open" : ""),
     name: [Math.round(width), Math.round(height), at.x, at.y].join(),
   };
 }
@@ -55,9 +59,22 @@ function openIcon() {
   openOverlay({ mod: NAME, props: { controls: true, spot: name, open }, kind: "window", key, keep: true, frame: "none", at });
 }
 
+/** True when the shown layout has this mod as a block. Then that block does the work, and there is no icon window. */
+const inLayout = () => uses(layout(), NAME);
+
+/** Beside the pointer for the icon window, below it for a button in a bar. Herdr moves the menu back in at an edge. */
+function openMenu(below) {
+  const { x, y } = globalThis.window.mouse_position(), space = ICON * settings().zoom;
+  openOverlay({
+    mod: NAME, props: { menu: true }, kind: "popup", width: 236,
+    at: below ? { x: x - space, y: y + space } : { x: x + space, y: y - space },
+  });
+}
+
 /**
- * Three copies share this class. The icon is a small window that Herdr reopens on every start, and presence runs while
- * it is open. The menu is the popup of the icon. The third comes from the palette and only opens the icon.
+ * Four copies share this class. Presence runs in one of two: a block of the layout, or else the icon, a small window
+ * that Herdr reopens on every start. The menu is the popup of either. The last one comes from the palette and only
+ * opens the icon, or the menu when the layout has the block.
  */
 export default class DiscordRpc extends View {
   init(_props, cx) {
@@ -68,7 +85,13 @@ export default class DiscordRpc extends View {
       this.handle.focus();
       return;
     }
-    if (!props()?.controls) return openIcon();
+    this.block = !props()?.overlay;
+    if (!this.block && inLayout()) {
+      closeOverlay(props().overlay);
+      if (!props().controls) run(NAME + ".menu");
+      return;
+    }
+    if (!this.block && !props().controls) return openIcon();
     this.controls = true;
     this.data = appHome() + "/data/" + NAME;
     this.status = null;
@@ -84,14 +107,19 @@ export default class DiscordRpc extends View {
         if (command === "toggle") this.toggle("paused", cx);
         else if (command === "incognito") this.toggle("incognito", cx);
         else if (command === "update") this.updateNow(cx);
-        else if (command === "close") closeOverlay(props().overlay);
+        else if (command === "menu") openMenu(this.block);
+        else if (command === "close") this.block ? this.pause(cx) : closeOverlay(props().overlay);
       }
     });
   }
 
   /** Moves the icon with the app window and the sidebar. An icon of an older version has no spot, so it moves too. */
   follow(cx) {
-    if (this.closing || this.working || this.moving || !window()?.visible) return;
+    if (this.block || this.closing || this.working || this.moving || !window()?.visible) return;
+    if (inLayout()) {
+      this.closing = true;
+      return closeOverlay(props().overlay);
+    }
     const { name } = spot();
     if (name === props().spot) return;
     // Not while something is still being dragged.
@@ -113,6 +141,11 @@ export default class DiscordRpc extends View {
       upToDate: Boolean(this.upToDate), updateError: this.updateError ?? null,
     };
     if (JSON.stringify(view) !== JSON.stringify(shared(VIEW))) setShared(VIEW, view);
+  }
+
+  /** A block cannot close itself. */
+  pause(cx) {
+    if (!shared(NAME)?.paused) this.toggle("paused", cx);
   }
 
   toggle(key, cx) {
@@ -212,20 +245,19 @@ export default class DiscordRpc extends View {
 
   renderIcon(t) {
     const { state, newVersion } = shared(VIEW) ?? {};
-    const { open } = props();
+    // For a bar that draws its own button, which runs the command herdr-discord-rpc.menu.
+    if (this.block && props()?.icon === false) return div();
+    const open = this.block || props().open;
     const dot = color => div().absolute().right(1).size(8).rounded(4).border(1).border_color(t.chrome).bg(color);
     // No press is stopped here, so the icon can be dragged.
     const icon = div().id("discord-rpc").relative().size(ICON).flex().items_center().justify_center().rounded(7).bg(t.chrome).cursor_pointer()
       .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))
       .accessibility_label("Discord RPC").tooltip(newVersion ? "Discord RPC: " + newVersion + " is out" : "Discord RPC: " + stateText(state))
-      .on_click(() => {
-        // Beside the icon, wherever it was dragged. Herdr moves the menu back in at an edge.
-        const { x, y } = globalThis.window.mouse_position(), space = ICON * settings().zoom;
-        openOverlay({ mod: NAME, props: { menu: true }, kind: "popup", width: 236, at: { x: x + space, y: y - space } });
-      })
+      .on_click(() => openMenu(this.block))
       .child(svg("mods/" + NAME + "/ram.svg").size(open ? 18 : 21).text_color(t.muted))
       .child(dot(stateColor(state, t)).bottom(1))
       .when(Boolean(newVersion), el => el.child(dot(t.accent).top(1)));
+    if (this.block) return div().size_full().flex().items_center().justify_center().child(icon);
     // The empty margin lets the window touch the left edge.
     return open ? icon : div().w(KEEP_SHOWN).pl((KEEP_SHOWN - ICON) / 2 - 2).child(icon);
   }

@@ -1511,7 +1511,7 @@ import { join as join6 } from "node:path";
 // package.json
 var package_default = {
   name: "herdr-discord-rpc",
-  version: "0.1.5",
+  version: "0.1.6",
   private: true,
   type: "module",
   description: "Discord Rich Presence for Herdr spaces and coding agents.",

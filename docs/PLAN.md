@@ -63,7 +63,7 @@ A mod cannot reach Discord by itself: its `net` module speaks TCP only, and Disc
 
 ### Mod
 
-- One small window: a ram icon with a dot for the state, in the sidebar's `Spaces` heading, or near the bottom when the sidebar is folded. A click opens a menu with Pause, Incognito and Update. A mod cannot add a page to Herdr's Settings or a button to its bars, because the shipped layout and mods are read-only.
+- One small window: a ram icon with a dot for the state, in the sidebar's `Spaces` heading, or near the bottom when the sidebar is folded. A click opens a menu with Pause, Incognito and Update. A mod cannot add a page to Herdr's Settings or a button to its bars, because the shipped layout and mods are read-only. A personal layout can have the mod as a block, or a button that runs `herdr-discord-rpc.menu`. Then there is no window.
 - The size of the app window, rounded to 50 px, is part of the window's key, so each monitor remembers its own spot. The icon opens again at its place when that size or the sidebar changes. A mod cannot move its own window.
 - Opened with `openOverlay({ mod, kind: "window", key, keep: true, frame: "none" })`. Herdr reopens kept windows when it starts and loads their mod, so presence starts by itself. Tested on Windows with Herdr 0.1.21: after `app.restart`, the mod ran in the new process without a click.
 - `close()` also runs when Herdr restarts, so the mod can mark the state as closed there.

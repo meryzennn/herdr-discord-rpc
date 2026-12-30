@@ -94,6 +94,25 @@ The dot on the icon shows the state. Click the icon for the menu:
 | Check for updates | Shows your version. Click to look for a newer release now. |
 | Update | A newer release is out. Click to install it. If it fails, nothing changes and the reason is shown. |
 
+### In your layout's own bar
+
+The icon is a window over Herdr. In a layout of your own, it can be a real part of the bar instead. Add this mod as a block, and the window goes away:
+
+```json
+{ "id": "discord-rpc", "type": "block", "size": { "px": 36 }, "content": { "mod": "herdr-discord-rpc" } }
+```
+
+If your tab bar takes buttons, like Better Tabs in the Estro layout, use a button next to **Files**. Add it to `buttons` in the props of `better-tabs`:
+
+```json
+{ "id": "discord-rpc", "label": "RPC", "icon": "mods/herdr-discord-rpc/ram.svg", "group": "panels",
+  "action": { "type": "command", "name": "herdr-discord-rpc.menu" } }
+```
+
+It still needs the block to do the work, but without an icon and without a width: `"size": { "px": 0 }, "min": 0`, and `"props": { "icon": false }` beside `"mod"`. Such a button has no dot. The menu shows the state.
+
+Herdr's own layouts are read-only. Duplicate one first with **Duplicate layout** in the command palette.
+
 The command palette has the same actions, plus **Discord RPC: Show icon** and **Discord RPC: Close**. Closing the icon removes the card from Discord after a few seconds.
 
 The icon belongs to one Herdr layout. If you use several, open it once in each.

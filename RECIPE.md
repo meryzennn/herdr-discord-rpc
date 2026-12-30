@@ -8,7 +8,7 @@ The picture is an illustration. Real cards vary with your Discord version and th
 
 ## What you see
 
-**In Herdr:** one 26 px icon, draggable. With the sidebar open it is in the `Spaces` heading, 2 px left of the `+` button. With the sidebar folded it is above the expand row and the footer. The head of the Herdr ram in `muted`, 18 px in the heading and 21 px in the folded sidebar, on `chrome` with 7 px corners.
+**In Herdr:** one 26 px icon, draggable. With the sidebar open it is in the `Spaces` heading, 2 px left of the `+` button. With the sidebar folded it is above the expand row and the footer. With Better Sidebar (the Estro layout) it is left of the two buttons beside the `Spaces` and `Agents` tabs. The head of the Herdr ram in `muted`, 18 px in the heading and 21 px in the folded sidebar, on `chrome` with 7 px corners.
 
 - An 8 px dot at its lower right: `done` color when connected, `working` while waiting, `dim` when paused, `blocked` on an error.
 - A second dot in `accent` at its upper right, only when GitHub has a newer release.
@@ -41,7 +41,7 @@ The picture is an illustration. Real cards vary with your Discord version and th
 ## Built from
 
 - `mods/herdr-discord-rpc/mod.json`: `place: none` and the five palette entries.
-- `main.js`: the view. With `controls` in its props it is the icon: it compares its state with the state file once a second and handles `nextCommand()`. With `menu` it is the popup, which only runs the commands of the icon. With neither, it closes itself and opens the icon with `openOverlay({ kind: "window", key, keep: true, frame: "none" })`.
+- `main.js`: the view. With `controls` in its props it is the icon: it compares its state with the state file once a second and handles `nextCommand()`. With `menu` it is the popup, which only runs the commands of the icon. As a block of the layout (no `overlay` in its props) it does the work of the icon, drawn in place, or not drawn with `"icon": false`. The command `herdr-discord-rpc.menu` opens the menu for a button in another bar. With neither, it closes itself and opens the icon with `openOverlay({ kind: "window", key, keep: true, frame: "none" })`.
 - `ram.svg`: the outline of the Herdr logo, cropped to the head.
 - `state.js`: a pure function from `focused()`, `spaces()`, `agents()`, `panes()` and `terminals()` to the state.
 - `helper.mjs`: a Node program without dependencies, bundled from `src/` in this repository. It reads the state file, the agents' session logs and `git config remote.origin.url`, and talks to Discord over its local IPC socket.

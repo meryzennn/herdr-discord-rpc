@@ -1,6 +1,6 @@
 # Plan
 
-Status: the helper is written and tested against a stand-in for Discord. The art is made. The mod is next. Facts below were checked against Herdr app 0.1.21 and orca-discord-rpc v0.7.0. Items marked **unverified** still need a test.
+Status: the helper, the art and the mod are written and run on Windows. The release is next. Facts below were checked against Herdr app 0.1.21 and orca-discord-rpc v0.7.0. Items marked **unverified** still need a test.
 
 ## The card
 
@@ -67,8 +67,9 @@ A mod cannot reach Discord by itself: its `net` module speaks TCP only, and Disc
 - Opened with `openOverlay({ mod, kind: "window", key, keep: true, frame: "none" })`. Herdr reopens kept windows when it starts and loads their mod, so presence starts by itself. Tested on Windows with Herdr 0.1.21: after `app.restart`, the mod ran in the new process without a click.
 - `close()` also runs when Herdr restarts, so the mod can mark the state as closed there.
 - Kept windows belong to one layout. A layout switch closes the window, so each layout needs it opened once.
-- `mod.json` adds palette entries to show the controls, pause or resume, and toggle Incognito.
-- Writes `state.json` when something changes, then runs `node helper.mjs --start <data folder>`. The fields are the `HerdrState` type in `src/herdr-state.ts`, plus `"version": 1`.
+- `mod.json` adds palette entries to show or close the controls, pause or resume, and toggle Incognito.
+- Compares its state with `state.json` once a second. Pause and Incognito are kept in Herdr's shared state.
+- Writes `state.json` when something changed. Runs `node helper.mjs --start <data folder>` when it opens and once a minute, so a crashed helper comes back. The fields are the `HerdrState` type in `src/herdr-state.ts`, plus `"version": 1`.
 - Agent `id` is Herdr's `program.key`, which already turns names like `claude-code` into `claude`. When the key is the generic `agent`, use `app`.
 - `cwd` is null for an agent on another machine. `tool` is true for an agent other than Oh My Pi.
 - Featured agent: the focused one, else the most recently changed one in the selected space.
@@ -106,7 +107,7 @@ All in `<appHome>/data/herdr-discord-rpc/`:
 
 Left out: uploaded static artwork, `pollMs`, environment overrides, and everything that talks to Orca.
 
-An agent without a registry entry gets the name Herdr reports. `artBaseUrl` points at the orca GIFs until the ram scenes are published on GitHub.
+An agent without a registry entry gets the name Herdr reports. `artBaseUrl` names the commit that added the ram scenes. A release changes it to its tag.
 
 ## Repository
 
@@ -126,13 +127,11 @@ Node.js must be on `PATH`. Herdr does not ship one for mods.
 ## Build order
 
 1. **Autostart test.** Done. A throwaway mod in a kept window came back by itself after a restart, and has been removed.
-2. **Helper.** Written. Tests pass, and the bundle connects, updates, hides, pauses, reconnects and exits correctly against a stand-in for Discord.
-   Still open: seeing the card in the real Discord app.
-3. **Mod.** State, controls, palette entries, starting the helper.
-   Done when: `herdr-app check` passes and the acceptance list below holds.
+2. **Helper.** Done. The real Discord app accepts its updates and loads the GIFs.
+3. **Mod.** Done. `herdr-app check` passes. Pause, Incognito, close and reopen work in the running app.
+   Still open: the acceptance list below, seen on a Discord profile, and a start of Herdr with the mod installed.
 4. **Art.** Made: six scenes and the logo, see [ART.md](ART.md).
-   Still open: seeing them animate in Discord desktop, which needs the published files.
-5. **Release.** Tag, point `artBaseUrl` at the tag, write `README.md` and `RECIPE.md` from the finished files, take `preview.png`, add the GitHub topic `herdr-mod`.
+5. **Release.** Tag, point `artBaseUrl` at the tag, write `RECIPE.md` from the finished files, take `preview.png` for herdr.dev/mods, add the GitHub topic `herdr-mod`.
 
 Windows first. The ported IPC code already has Unix socket paths, but macOS and Linux count as supported only after someone runs the acceptance list there.
 
@@ -150,7 +149,7 @@ Windows first. The ported IPC code already has Unix socket paths, but macOS and 
 ## Needed from the owner
 
 - Done: the Discord application. Its id is `1587734792005226640` and goes into `config.ts` as the default. It is public. Never commit the client secret or a bot token. The application must be named `Herdr`, because Discord shows that name on the card.
-- A public GitHub repository. Discord loads the GIFs from it.
+- Done: the public repository, [meryzennn/herdr-discord-rpc](https://github.com/meryzennn/herdr-discord-rpc). Discord loads the GIFs from it.
 
 ## Not planned for the first version
 

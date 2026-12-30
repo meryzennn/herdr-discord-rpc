@@ -1,0 +1,144 @@
+<p align="center"><img src="assets/herdr-logo.gif" width="160" alt="Pixel-art ram from the Herdr logo"></p>
+
+# Herdr Discord Presence
+
+<p align="center">
+  <img src="assets/status/working.gif" width="120" alt="Working: ram with a hard hat">
+  <img src="assets/status/thinking.gif" width="120" alt="Thinking: ram under a thought cloud">
+  <img src="assets/status/waiting.gif" width="120" alt="Your turn: ram next to an exclamation mark">
+  <img src="assets/status/idle.gif" width="120" alt="Idle: ram asleep">
+  <img src="assets/status/ultracode.gif" width="120" alt="Ultracode: ram with a rainbow outline">
+  <img src="assets/status/persistent.gif" width="120" alt="Persistent: ram under an infinity sign">
+</p>
+<p align="center"><b>Working</b> · <b>Thinking</b> · <b>Your turn</b> · <b>Idle</b> · <b>Ultracode</b> · <b>Persistent</b></p>
+
+Shows what you do in the [Herdr desktop app](https://github.com/herdrdev/herdr-app) on your Discord profile:
+
+```text
+Oh My Pi · 3 agents · Working
+📁 your-project · 2 spaces
+```
+
+It is a Herdr mod with a small helper process. It starts with Herdr and needs no Discord token.
+
+## Install
+
+You need:
+
+- Herdr app 0.1.21 or newer
+- [Node.js](https://nodejs.org) 24 or newer on `PATH`
+- the Discord desktop app, with activity sharing turned on
+
+Tested on Windows. The code has paths for macOS and Linux, but nobody has tried them yet.
+
+A mod runs with your user rights, so read the code first if you do not know it.
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/meryzennn/herdr-discord-rpc.git
+Copy-Item -Recurse -Force herdr-discord-rpc/mods/herdr-discord-rpc "$HOME/.config/herdr-app/mods/"
+herdr-app do mod.open --name herdr-discord-rpc
+```
+
+macOS and Linux:
+
+```sh
+git clone https://github.com/meryzennn/herdr-discord-rpc.git
+cp -R herdr-discord-rpc/mods/herdr-discord-rpc ~/.config/herdr-app/mods/
+herdr-app do mod.open --name herdr-discord-rpc
+```
+
+The last command opens the controls. Herdr opens them again on every start. To update, run `git pull` in the folder and copy it again.
+
+**Your folder name and repository link are public on Discord.** Turn on Incognito to hide them.
+
+## Use
+
+The controls are a small window in Herdr. Drag it where you like.
+
+| Control | What it does |
+| --- | --- |
+| `RPC` | Presence is on Discord. Click to pause. |
+| `RPC paused` | Click to resume. |
+| `RPC waiting` | Discord is not running or refused the update. Hover for the reason. |
+| `RPC error` | The helper did not start. Hover for the reason. |
+| `Incognito Off` / `Incognito On` | Click to hide or show your project. |
+
+The command palette has the same actions, plus **Discord RPC: Show controls** and **Discord RPC: Close**. Closing the controls removes the card from Discord after a few seconds.
+
+The controls belong to one Herdr layout. If you use several, open them once in each.
+
+## What Discord shows
+
+| Field | Normal | Incognito |
+| --- | --- | --- |
+| Line 1 | Agent, number of open agents, status | `Working on Herdr` |
+| Line 2 | Space name, number of spaces with an agent | Agent, number of open agents, status |
+| Large image | Ram scene for the status. Hover: prompts and tokens of the session | Same |
+| Small image | Badge for the status. Hover: model and effort | Same |
+| Button | The Git `origin` of the agent's folder | Hidden |
+| Timer | Time since presence started | Same |
+
+The card follows the space you have open. It shows the focused agent, or the one that changed last. A space without an agent shows only `Herdr` and the timer.
+
+| Status | When |
+| --- | --- |
+| Working | The agent is busy. |
+| Thinking | Oh My Pi is busy and has not used a tool in this turn yet. Other agents do not report this to Herdr. |
+| Your turn | The agent needs you, or it stopped less than 2 minutes ago. |
+| Idle | The agent stopped 2 minutes ago or more. |
+| Ultracode, Ultra, Persistent | Special modes of Claude Code and Codex. |
+
+Model, effort, prompts and tokens come from the session logs of Claude Code, Codex, Oh My Pi, Pi and Antigravity on your computer. For an agent on another machine, the card leaves them out, along with the button.
+
+Terminal titles, prompts, commands, full paths and machine names are never sent.
+
+## Settings
+
+Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then close the controls, wait 10 seconds and open them again.
+
+```json
+{
+  "showTokens": false,
+  "agents": {
+    "my-agent": { "name": "My Agent", "imageUrl": "https://example.com/my-agent.png", "modelResolver": "codex" }
+  }
+}
+```
+
+- `showTokens`: `false` hides the token count.
+- `agents`: another name, small image or model lookup (`claude`, `codex`, `omp`, `pi`, `antigravity`) for an agent id. Every field is optional.
+- `clientId`: your own Discord application id, as a string.
+
+## Troubleshooting
+
+| Problem | Check |
+| --- | --- |
+| `RPC waiting` | Start the Discord desktop app. The helper tries again every 10 seconds. If Discord is open and it stays like this, quit Discord from the tray icon and start it again. |
+| `RPC error` | Run `node --version` in a new terminal, then restart Herdr. |
+| `RPC` is on, but there is no card | In Discord, turn on activity sharing in Settings > Activity Privacy. |
+| Two cards, or a card that changes back | Stop other presence plugins, such as one inside your agent. |
+| You cannot see the button | Discord does not show you your own buttons. Others see it. |
+
+## Remove
+
+Run **Discord RPC: Close** from the command palette, then delete `mods/herdr-discord-rpc` and `data/herdr-discord-rpc` in `~/.config/herdr-app`.
+
+## Development
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run build
+```
+
+`npm run build` writes `mods/herdr-discord-rpc/helper.mjs`. Commit it with your change. See [the plan](docs/PLAN.md) for the architecture and [the art guide](docs/ART.md) for the animations.
+
+## License and credits
+
+[MIT](LICENSE). Not an official Herdr project.
+
+- The card, the helper and the badges come from [orca-discord-rpc](https://github.com/meryzennn/orca-discord-rpc) (MIT).
+- The ram is adapted from the [Herdr](https://github.com/herdrdev/herdr) logo (Apache-2.0).

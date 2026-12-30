@@ -157,7 +157,7 @@ Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then 
 
 | Problem | Check |
 | --- | --- |
-| `RPC waiting` | Start the Discord desktop app. The helper tries again every 10 seconds. If Discord is open and it stays like this, quit Discord from the tray icon and start it again. |
+| `RPC waiting` | Start the Discord desktop app. The helper tries again every 10 seconds. While Discord is hidden in the tray, it can sleep for a few minutes and accept no connection. The helper connects by itself when Discord wakes up; opening the Discord window should wake it. |
 | `RPC error` | Run `node --version` in a new terminal, then restart Herdr. |
 | `RPC` is on, but there is no card | In Discord, turn on activity sharing in Settings > Activity Privacy. |
 | Two cards, or a card that changes back | Stop other presence plugins, such as one inside your agent. |

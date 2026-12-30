@@ -52,7 +52,7 @@ Herdr has no tool field. Oh My Pi puts its current activity in the report's `msg
 
 ```mermaid
 flowchart LR
-  H["Herdr app"] --> M["Mod main.js<br/>reads state, draws controls"]
+  H["Herdr app"] --> M["Mod main.js<br/>reads state, draws icon and menu"]
   M -->|"state.json"| N["helper.mjs (Node)<br/>text, privacy, session logs"]
   L["Agent session logs"] --> N
   G["git remote"] --> N
@@ -63,11 +63,12 @@ A mod cannot reach Discord by itself: its `net` module speaks TCP only, and Disc
 
 ### Mod
 
-- One small window with the same two controls as the Orca status bar: `RPC` and `Incognito Off`. The window can be dragged.
+- One small window: a ram icon at the bottom left with a dot for the state. A click opens a menu with Pause, Incognito and Update. A mod cannot add a page to Herdr's Settings or a button to its bars, because the shipped layout and mods are read-only.
+- The size of the app window, rounded to 50 px, is part of the window's key, so each monitor remembers its own spot. The icon opens again at its place when the size changes.
 - Opened with `openOverlay({ mod, kind: "window", key, keep: true, frame: "none" })`. Herdr reopens kept windows when it starts and loads their mod, so presence starts by itself. Tested on Windows with Herdr 0.1.21: after `app.restart`, the mod ran in the new process without a click.
 - `close()` also runs when Herdr restarts, so the mod can mark the state as closed there.
 - Kept windows belong to one layout. A layout switch closes the window, so each layout needs it opened once.
-- `mod.json` adds palette entries to show or close the controls, pause or resume, and toggle Incognito.
+- `mod.json` adds palette entries to show or close the icon, pause or resume, and toggle Incognito.
 - Compares its state with `state.json` once a second. Pause and Incognito are kept in Herdr's shared state.
 - Writes `state.json` when something changed. Runs `node helper.mjs --start <data folder>` when it opens, on a click on RPC, and every 10 minutes, so a crashed helper comes back. It waits only a minute after an error or when the helper reports `stopped`. The fields are the `HerdrState` type in `src/herdr-state.ts`, plus `"version": 1`.
 - Agent `id` is Herdr's `program.key`, which already turns names like `claude-code` into `claude`. When the key is the generic `agent`, use `app`.
@@ -79,7 +80,7 @@ A mod cannot reach Discord by itself: its `net` module speaks TCP only, and Disc
 
 - Started by the mod through `exec`, then detached. Only one runs at a time: the newest one takes over `helper.json`, and an older one sees that and exits. `--start` does nothing when a helper of the same version already runs for this Herdr.
 - Reads `state.json` every second. Sends to Discord only when the activity changed or Discord reconnected, at most once every 4 seconds, latest state wins. Pause, Incognito and clear go out at once.
-- Clears the activity and exits when Herdr exits or the controls close. It waits 5 seconds first, so a mod reload does not make the card flicker.
+- Clears the activity and exits when Herdr exits or the icon closes. It waits 5 seconds first, so a mod reload does not make the card flicker.
 - Detects Herdr's exit by its process id. A program started with `exec` has Herdr as its parent (tested on Windows), so the starting process passes `process.ppid` to the detached helper.
 - For a space on another machine, shows agent, status and folder. It skips model, tokens and the button, because the logs and the repository are not on this computer.
 
@@ -91,7 +92,7 @@ All in `<appHome>/data/herdr-discord-rpc/`:
 | --- | --- | --- |
 | `config.json` | You | `clientId`, `showTokens`, `agents`, same meaning as in orca-discord-rpc, without `asset`. Read when the helper starts. |
 | `state.json` | Mod | Current state, pause and Incognito |
-| `status.json` | Helper | `state` (`connected`, `waiting`, `paused` or `stopped`) and `error`, for the `RPC` label |
+| `status.json` | Helper | `state` (`connected`, `waiting`, `paused` or `stopped`) and `error`, for the dot and the menu |
 | `helper.json` | Helper | Process ids and version of the running helper |
 | `update.json` | `--check` | Version that checked, time of the check, and the newer release if there is one |
 | `previous/` | `--update` | The files that the last update replaced |
@@ -100,7 +101,7 @@ All in `<appHome>/data/herdr-discord-rpc/`:
 
 - `--start` runs about every 10 minutes. When the last check is a day old, or was made by another version, it starts `--check` in a process of its own. The network code never loads in the helper that stays alive.
 - `--check` compares the version in `package.json`, bundled into the helper, with the latest GitHub release. Drafts and pre-releases do not count. A failed check is tried again at the next `--start`.
-- The mod reads `update.json` after each `--start` and shows the button.
+- The mod reads `update.json` after each `--start` and shows the update in the menu.
 - A click runs `--update <tag>`. It downloads every file of the mod at that tag, compares each with Git's checksum, and only then writes. If a write fails, the old files go back. The checksum finds damaged downloads. It does not protect against a stolen GitHub account.
 - Herdr reloads the mod, and the new copy starts the new helper.
 - A release must keep all files directly in `mods/herdr-discord-rpc/`. Older versions refuse a release with subfolders.
@@ -127,7 +128,7 @@ AGENTS.md  README.md  RECIPE.md  LICENSE  package.json  tsconfig.json  preview.p
 assets/{icons,status,source}/
 config/{agents,presence-format}.json
 docs/{PLAN,ART}.md
-mods/herdr-discord-rpc/{main.js,mod.json,helper.mjs}
+mods/herdr-discord-rpc/{main.js,state.js,mod.json,ram.svg,helper.mjs}
 src/
 ```
 

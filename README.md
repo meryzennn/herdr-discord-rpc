@@ -21,7 +21,7 @@ Oh My Pi · 3 agents · Working
 
 It is a Herdr mod with a small helper process. It starts with Herdr and needs no Discord token.
 
-![Illustration: the controls in Herdr, the Discord card, and the six statuses](preview.png)
+![Illustration: the icon in Herdr, the Discord card, and the six statuses](preview.png)
 
 This is an illustration. Real cards vary with your Discord version and theme.
 
@@ -47,7 +47,7 @@ Paste this to an agent in Herdr:
 Read ~/.config/herdr-app/AGENTS.md, then add this mod: herdr.dev/mods/meryzennn/herdr-discord-rpc
 ```
 
-When it is done, open **Discord RPC: Show controls** from the command palette.
+When it is done, open **Discord RPC: Show icon** from the command palette.
 
 ### By hand
 
@@ -67,33 +67,35 @@ cp -R herdr-discord-rpc/mods/herdr-discord-rpc ~/.config/herdr-app/mods/
 herdr-app do mod.open --name herdr-discord-rpc
 ```
 
-The last command opens the controls. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the controls by itself on every start.
+The last command opens a small ram icon at the bottom left. The card appears on your Discord profile within a few seconds. From then on, Herdr opens the icon by itself on every start.
 
 ### Update
 
-Once a day the mod asks GitHub for a newer release. When there is one, an `Update` button with its version appears next to the controls. Click it: Herdr loads the new version without a restart. Nothing is installed without your click.
+Once a day the mod asks GitHub for a newer release. When there is one, the icon gets a second dot and its menu shows **Update** with the version. Click it: Herdr loads the new version without a restart. Nothing is installed without your click.
 
 An update replaces the files in `mods/herdr-discord-rpc`. Your settings stay, and the replaced files are kept in `data/herdr-discord-rpc/previous`. If a download fails, the version you have stays.
 
-Versions before v0.1.2 do not have the button. Update them once by hand: run `git pull` in the cloned folder and copy the mod again.
+v0.1.2 shows an `Update` button instead. Older versions have neither. Update them once by hand: run `git pull` in the cloned folder and copy the mod again.
 
 ## Use
 
-The controls are a small window in Herdr, at first in the pane header below the tabs. Drag it where you like; Herdr remembers the spot.
+Presence runs while the ram icon is open. It sits at the bottom left, above the settings button. Drag it where you like. The spot is remembered for each size of the Herdr window, so two monitors each keep their own.
 
-| Control | What it does |
+The dot on the icon shows the state. Click the icon for the menu:
+
+| In the menu | What it means |
 | --- | --- |
-| `RPC` | Presence is on Discord. Click to pause. |
-| `RPC paused` | Click to resume. |
-| `RPC waiting` | Discord is not running or refused the update. Hover for the reason. |
-| `RPC error` | The helper did not start. Hover for the reason. |
-| `Incognito Off` / `Incognito On` | Click to hide or show your project. |
-| `Update v…` | A newer release is out. Click to install it. |
-| `Update failed` | Nothing changed. Hover for the reason, click to try again. |
+| **Shown on Discord** | The card is on your profile. |
+| **Waiting for Discord** | Discord is not running or refused the update. The reason is below it. |
+| **Paused** | You paused it. |
+| **The helper did not start** | The reason is below it. |
+| Pause / Resume | Removes the card, or brings it back. |
+| Incognito | Hides or shows your project. |
+| Update | Only when a newer release is out: installs it. If it fails, nothing changes and the reason is shown. |
 
-The command palette has the same actions, plus **Discord RPC: Show controls** and **Discord RPC: Close**. Closing the controls removes the card from Discord after a few seconds.
+The command palette has the same actions, plus **Discord RPC: Show icon** and **Discord RPC: Close**. Closing the icon removes the card from Discord after a few seconds.
 
-The controls belong to one Herdr layout. If you use several, open them once in each.
+The icon belongs to one Herdr layout. If you use several, open it once in each.
 
 ## What Discord shows
 
@@ -125,7 +127,7 @@ Terminal titles, prompts, commands, full paths and machine names are never sent.
 ```mermaid
 flowchart LR
   subgraph HERDR["Herdr app"]
-    LIVE["Spaces, agents, focus"] --> MOD["Mod<br/>controls, reads the state once a second"]
+    LIVE["Spaces, agents, focus"] --> MOD["Mod<br/>icon and menu, reads the state once a second"]
   end
   MOD -->|"state.json"| HELPER["Helper (Node.js)<br/>text, privacy, limits"]
   LOGS["Session logs of the agent<br/>model, effort, tokens"] --> HELPER
@@ -140,13 +142,13 @@ flowchart LR
 3. The helper sends the card to the **Discord app on your computer**. A mod cannot do this itself, because Herdr mods cannot open Discord's local socket.
 4. Discord loads the GIFs from this repository.
 
-The helper sends only when the card changed, at most every 4 seconds. Pause and Incognito do not wait. It reconnects when Discord restarts, and it exits when you close the controls or Herdr.
+The helper sends only when the card changed, at most every 4 seconds. Pause and Incognito do not wait. It reconnects when Discord restarts, and it exits when you close the icon or Herdr.
 
 It is light: on a Ryzen 5 with 12 threads, the helper used about 0.2% of one core, with the short processes it starts, and 37 MB of private memory after 30 minutes.
 
 ## Settings
 
-Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then close the controls, wait 10 seconds and open them again.
+Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then run **Discord RPC: Close**, wait 10 seconds and run **Discord RPC: Show icon**.
 
 ```json
 {
@@ -165,9 +167,9 @@ Optional: create `~/.config/herdr-app/data/herdr-discord-rpc/config.json`, then 
 
 | Problem | Check |
 | --- | --- |
-| `RPC waiting` | Start the Discord desktop app. The helper tries again every 10 seconds. While Discord is hidden in the tray, it can sleep for a few minutes and accept no connection. The helper connects by itself when Discord wakes up; opening the Discord window should wake it. |
-| `RPC error` | Run `node --version` in a new terminal, then restart Herdr. |
-| `RPC` is on, but there is no card | In Discord, turn on activity sharing in Settings > Activity Privacy. |
+| Waiting for Discord | Start the Discord desktop app. The helper tries again every 10 seconds. While Discord is hidden in the tray, it can sleep for a few minutes and accept no connection. The helper connects by itself when Discord wakes up; opening the Discord window should wake it. |
+| The helper did not start | Run `node --version` in a new terminal, then restart Herdr. |
+| Shown on Discord, but there is no card | In Discord, turn on activity sharing in Settings > Activity Privacy. |
 | Two cards, or a card that changes back | Stop other presence plugins, such as one inside your agent. |
 | You cannot see the button | Discord does not show you your own buttons. Others see it. |
 

@@ -1,7 +1,7 @@
 {
   "place": "none",
   "palette": [
-    { "title": "Discord RPC: Show controls", "command": "mod.open", "args": { "name": "herdr-discord-rpc" }, "words": "presence" },
+    { "title": "Discord RPC: Show icon", "command": "mod.open", "args": { "name": "herdr-discord-rpc" }, "words": "presence" },
     { "title": "Discord RPC: Close", "command": "herdr-discord-rpc.close", "words": "presence stop hide" },
     { "title": "Discord RPC: Pause or resume", "command": "herdr-discord-rpc.toggle", "words": "presence" },
     { "title": "Discord RPC: Toggle Incognito", "command": "herdr-discord-rpc.incognito", "words": "presence privacy" },

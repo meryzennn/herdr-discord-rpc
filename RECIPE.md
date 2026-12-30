@@ -8,11 +8,12 @@ The picture is an illustration. Real cards vary with your Discord version and th
 
 ## What you see
 
-**In Herdr:** one small window, 28 px tall, in the pane header right of the middle at first and draggable from anywhere. Do not put it in the title bar: many tabs push the `+` button under it. It has a raised background, a 1 px border and two text buttons at 12 px:
+**In Herdr:** one 28 px icon at the bottom left, above the sidebar's expand row and footer, draggable. The head of the Herdr ram at 21 px in `muted`, on `chrome` with 7 px corners.
 
-- `RPC` with a 6 px dot: `done` color when connected, `working` while waiting, `dim` when paused, `blocked` on an error. The label changes to `RPC waiting`, `RPC paused` or `RPC error`.
-- `Incognito Off`, or `Incognito On` with an `accent` dot.
-- `Update v0.1.3` with an `accent` dot, only when GitHub has a newer release. It changes to `Updating` or `Update failed`.
+- An 8 px dot at its lower right: `done` color when connected, `working` while waiting, `dim` when paused, `blocked` on an error.
+- A second dot in `accent` at its upper right, only when GitHub has a newer release.
+- A click opens a 236 px popup beside it, in the look of Herdr's own menus: the state with its dot and the reason when there is one, a line, then `Pause` or `Resume`, `Incognito` with `On` or `Off`, and `Update` with the version when there is one.
+- The icon moves when the size of the Herdr window changes. Each size remembers its own spot.
 
 **On Discord:** a Playing card named Herdr.
 
@@ -30,20 +31,21 @@ The picture is an illustration. Real cards vary with your Discord version and th
 - **Thinking** replaces Working while Oh My Pi has not used a tool in the turn. **Ultracode** and **Persistent** come from the session logs of Claude Code and Codex.
 - The card follows the shown space: its focused agent, else the one that changed last. Without an agent it is only the name and the timer.
 - Counts cover all agents with a pane and the spaces that hold them.
-- Click `RPC` to pause: the card goes away at once. Click `Incognito` to replace the project with `Working on Herdr` and to drop the space count and the button.
-- Hover shows a tooltip on each button, with the reason when Discord is not reachable.
-- Click `Update` to install the newer release. Nothing is installed without that click.
-- Palette: Show controls, Close, Pause or resume, Toggle Incognito, Install update. There are no default keys.
-- Closing the controls removes the card after 5 seconds.
+- `Pause` removes the card at once. `Incognito` replaces the project with `Working on Herdr` and drops the space count and the button.
+- `Update` installs the newer release. Nothing is installed without that click. A failed one shows the reason in the menu.
+- The menu stays open after a click, so the new state shows. Arrow keys and Enter work too.
+- Palette: Show icon, Close, Pause or resume, Toggle Incognito, Install update. There are no default keys.
+- Closing the icon removes the card after 5 seconds.
 
 ## Built from
 
 - `mods/herdr-discord-rpc/mod.json`: `place: none` and the five palette entries.
-- `main.js`: the view. Without `controls` in its props it opens the real window with `openOverlay({ kind: "window", key, keep: true, frame: "none" })` and closes itself. With it, it compares its state with the state file once a second and handles `nextCommand()`.
+- `main.js`: the view. With `controls` in its props it is the icon: it compares its state with the state file once a second and handles `nextCommand()`. With `menu` it is the popup, which only runs the commands of the icon. With neither, it closes itself and opens the icon with `openOverlay({ kind: "window", key, keep: true, frame: "none" })`.
+- `ram.svg`: the outline of the Herdr logo, cropped to the head.
 - `state.js`: a pure function from `focused()`, `spaces()`, `agents()`, `panes()` and `terminals()` to the state.
 - `helper.mjs`: a Node program without dependencies, bundled from `src/` in this repository. It reads the state file, the agents' session logs and `git config remote.origin.url`, and talks to Discord over its local IPC socket.
 - Programs it runs: `node` (the helper), and `git` from the helper.
-- Files it writes: `state.json`, `status.json`, `helper.json` and `update.json` in `data/herdr-discord-rpc/`. An update writes its own `mods/herdr-discord-rpc/` and keeps the replaced files in `previous/` in the data folder. It reads an optional `config.json` there. Pause and Incognito are in `shared("herdr-discord-rpc")`.
+- Files it writes: `state.json`, `status.json`, `helper.json` and `update.json` in `data/herdr-discord-rpc/`. An update writes its own `mods/herdr-discord-rpc/` and keeps the replaced files in `previous/` in the data folder. It reads an optional `config.json` there. Pause and Incognito are in `shared("herdr-discord-rpc")`, and what the icon tells the menu is in `shared("herdr-discord-rpc.view")`.
 - Network: a short `node helper.mjs --check` asks the GitHub API for the latest release once a day. A click on `Update` downloads the mod's files from that release. Discord loads the GIFs from this repository on GitHub.
 - Art: Aseprite files in `assets/source/`. The ram is adapted from the Herdr logo (Apache-2.0).
 
@@ -53,7 +55,10 @@ The picture is an illustration. Real cards vary with your Discord version and th
 - A mod cannot open Discord's named pipe, because `net` speaks TCP only. That is why there is a helper.
 - `node` must be the real program. With a launcher such as Volta the helper takes the launcher for Herdr and stops.
 - Never write under `mods/` at run time, except to install an update: every change there reloads the mod.
-- Kept windows belong to a layout. Open the controls once in each layout you use.
+- Herdr keeps only 48 px of a window on screen and does not move it when the app window gets smaller. The size of the app window is part of the overlay key for that reason. A window narrower than 48 px cannot touch the left edge, so the icon has an empty margin.
+- Do not put the icon in the title bar: many tabs push the `+` button under it.
+- Give the popup an explicit `at`. Without it, it can open away from the icon.
+- Kept windows belong to a layout. Open the icon once in each layout you use.
 - On Windows use `\\?\pipe\discord-ipc-N`. With `\\.\pipe\`, a busy pipe blocks for up to 30 seconds.
 - Send at most one update every 4 seconds. Pause and Incognito do not wait.
 - Do not send titles or the agent's `msg`. Only whether `msg` is set is used.
@@ -61,8 +66,8 @@ The picture is an illustration. Real cards vary with your Discord version and th
 
 ## Done when
 
-- `herdr-app check` passes, and `herdr-app status` shows no errors with the controls open.
+- `herdr-app check` passes, and `herdr-app status` shows no errors with the icon and its menu open.
 - The card appears with Discord running, and `status.json` says `connected`.
 - Pause, resume and Incognito change `state.json` and the card.
 - After Close, `status.json` says `stopped` within 10 seconds and no helper process is left.
-- After a restart of Herdr, the controls are back without a click.
+- After a restart of Herdr, the icon is back without a click.
